@@ -1,6 +1,7 @@
 # CLAUDE.md — acCount Down
 
-GMTK Jam 2026 entry · solo dev · Unity **6000.3.10f1** (Unity 6.3), C#.
+GMTK Jam 2026 entry · solo dev · Unity **6000.5.4f1**, C#.
+(Project was created in 6000.3.10f1 and upgraded to 6000.5.4f1 — stick to one version.)
 
 ## What this game is
 Turn-based **deckbuilding roguelite puzzle**. Theme = **"COUNT DOWN"**.
@@ -34,4 +35,4 @@ Design docs: `Docs/기획서.md` (design), `Docs/기술스택.md` (libraries + a
 DOTween Pro (owned), UniTask, UnityHFSM (only if turn states get complex — else plain enum+switch), IngameDebugConsole, JSAM. Details/rationale in `Docs/기술스택.md`.
 
 ## Commands
-- Open in Unity Hub with editor `6000.3.10f1`. No CLI build/test wired yet (jam scope).
+- Open in Unity Hub with editor `6000.5.4f1`. No CLI build/test wired yet (jam scope).
