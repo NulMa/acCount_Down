@@ -1,0 +1,57 @@
+# Unity generated / local — do not commit
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# Asset meta files for ignored folders should also be ignored
+!/[Aa]ssets/**/*.meta
+
+# Unity3D generated
+/[Aa]ssets/[Aa]ssetStoreTools*
+/[Aa]ssets/[Pp]lugins/[Ee]ditor/JetBrains*
+.consulo/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# Unity3D crashes
+sysinfo.txt
+
+# Build results
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# JetBrains Rider
+.idea/
+*.sln.iml
+
+# Visual Studio / VS Code
+.vs/
+.vsconfig
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude Code — keep shared harness, ignore local/secret settings
+.claude/settings.local.json

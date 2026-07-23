@@ -1,0 +1,10 @@
+{
+  "servers": {
+    "uterminal": {
+      "type": "stdio",
+      "command": "C:\\Users\\NullMa\\UnityProjects\\acCount_Down\\Library\\UTerminal\\uterminal-mcp-bridge.exe",
+      "args": ["--pipe", "uterminal-mcp-50c6f650"],
+      "description": "UTerminal MCP Server - Unity Editor Terminal + AI Tools"
+    }
+  }
+}

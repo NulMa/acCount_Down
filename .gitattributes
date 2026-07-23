@@ -1,0 +1,30 @@
+# Normalize line endings
+* text=auto
+
+# Unity YAML — treat as text, use UnityYAMLMerge, never auto-merge blindly.
+# (merge=unityyamlmerge requires local git config of the mergetool; text ensures diffs at least render)
+*.cs               text diff=csharp
+*.shader           text
+*.cginc            text
+*.hlsl             text
+
+*.unity            merge=unityyamlmerge eol=lf
+*.prefab           merge=unityyamlmerge eol=lf
+*.asset            merge=unityyamlmerge eol=lf
+*.meta             merge=unityyamlmerge eol=lf
+*.controller       merge=unityyamlmerge eol=lf
+*.anim             merge=unityyamlmerge eol=lf
+*.mat              merge=unityyamlmerge eol=lf
+*.physicMaterial   merge=unityyamlmerge eol=lf
+
+# Binary assets — mark as binary so git never tries to merge/diff them.
+# (No LFS: jam is < 1GB and LFS setup risks push failures. Add LFS post-jam if assets grow.)
+*.png   binary
+*.jpg   binary
+*.psd   binary
+*.wav   binary
+*.mp3   binary
+*.ogg   binary
+*.fbx   binary
+*.ttf   binary
+*.otf   binary

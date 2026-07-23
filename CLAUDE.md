@@ -1,0 +1,37 @@
+# CLAUDE.md — acCount Down
+
+GMTK Jam 2026 entry · solo dev · Unity **6000.3.10f1** (Unity 6.3), C#.
+
+## What this game is
+Turn-based **deckbuilding roguelite puzzle**. Theme = **"COUNT DOWN"**.
+You must empty a bank account to **exactly 0** before the **turn countdown** hits zero.
+Name = **acCount Down** (account + count down). Interest grows the balance each turn, so overshooting to negative also loses.
+
+Design docs: `Docs/기획서.md` (design), `Docs/기술스택.md` (libraries + art/audio assets).
+
+## Jam constraints (do not violate)
+- **Deadline: 2026-07-26.** Scope minimally — MVP core loop first, then items.
+- **No generative-AI art/audio** (jam rule). Use Kenney / Game-Icons / sfxr / BeepBox (CC assets).
+- Must run on Windows, keyboard/mouse, ≤ 1GB.
+
+## Absolute rules
+- **Never hand-edit Unity-serialized assets**: `.unity .prefab .meta .anim .controller .mat`. A PreToolUse hook blocks this. Scenes/prefabs/wiring/art are **HUMAN work in the Editor, done serially**. If a change needs editor wiring, describe the steps for the human and stop.
+- **Agents parallelize on pure C# only**, separated by asmdef. Keep game logic (`Core`) decoupled from `UnityEngine` where reasonable so it's testable and parallel-safe.
+- No new packages/dependencies without explicit approval. Multiplayer packages (netcode/relay/lobby) are intentionally excluded — single-player only.
+
+## Intended architecture (asmdef modules)
+- `Core` — pure C# game logic (balance/interest/turn/card/item math). No scene deps. Unit-testable.
+- `Data` — ScriptableObject definitions (cards, items, levels).
+- `UI` — presentation, DOTween juice.
+- `App` — bootstrap, scene glue.
+(These may not all exist yet — check the Assets/ tree.)
+
+## Harness (`.claude/`)
+- Agents: `planner` (read-only architect), `implementer` (C# edits), `reviewer` (read-only diff review).
+- Safety hook: `.claude/hooks/block-unity-assets.ps1`.
+
+## Adopted libraries
+DOTween Pro (owned), UniTask, UnityHFSM (only if turn states get complex — else plain enum+switch), IngameDebugConsole, JSAM. Details/rationale in `Docs/기술스택.md`.
+
+## Commands
+- Open in Unity Hub with editor `6000.3.10f1`. No CLI build/test wired yet (jam scope).
