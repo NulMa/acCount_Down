@@ -40,6 +40,7 @@ namespace AccountDown.App
         [SerializeField] private TMP_Text progressText;      // "ACCOUNT n/m"
         [SerializeField] private TMP_Text[] previewLabels;   // upcoming draws (read the deck)
         [SerializeField] private TMP_Text interestTelegraphText; // "+N next" enemy telegraph
+        [SerializeField] private TMP_Text winBandText;       // "land on 0" / "land within -2..+2"
         [SerializeField] private CardButtonView[] cardSlots;
         [SerializeField] private Button contextButton;       // Restart / Next Account / New Run
         [SerializeField] private TMP_Text contextButtonLabel;
@@ -65,6 +66,13 @@ namespace AccountDown.App
         [SerializeField] private TMP_Text deckDefText;       // remaining cards <= threshold
         [SerializeField] private TMP_Text deckAggText;       // remaining cards > threshold
         [SerializeField] private TMP_Text deckThresholdText;
+
+        [Header("Audio")]
+        [SerializeField] private BoardSfx sfx;
+
+        [Header("Layout")]
+        [Tooltip("Horizontal gap between hand slots; the hand re-centres as it shrinks.")]
+        [SerializeField] private float cardSpacing = 220f;
 
         [Header("Colors")]
         [SerializeField] private Color balanceNormal = new Color(0.90f, 0.95f, 1f);
@@ -222,6 +230,7 @@ namespace AccountDown.App
 
         private void OnContextButton()
         {
+            if (sfx != null) sfx.UiClick();
             switch (_buttonAction)
             {
                 case ButtonAction.NextAccount:
@@ -250,6 +259,7 @@ namespace AccountDown.App
             {
                 _session.DiscardCard(handIndex, _steer);
                 _discardMode = false;
+                if (sfx != null) sfx.Discard();
             }
             else
             {
@@ -263,6 +273,7 @@ namespace AccountDown.App
 
         private void OnCardSpent(CardSpentInfo info)
         {
+            if (sfx != null) sfx.CardPlay();
             if (balanceText != null)
             {
                 balanceText.transform.DOKill();
@@ -273,6 +284,7 @@ namespace AccountDown.App
 
         private void OnInterestApplied(InterestInfo info)
         {
+            if (sfx != null) sfx.Interest();
             if (balanceText != null)  // interest "hit" — shake the balance
                 balanceText.transform.DOShakePosition(0.3f, new Vector3(12f, 6f, 0f), 14, 90, false, true);
 
@@ -296,6 +308,7 @@ namespace AccountDown.App
 
         private void OnTurnCountChanged(int turnsLeft)
         {
+            if (sfx != null && turnsLeft > 0 && turnsLeft <= 2) sfx.Tick();  // clock pressure
             if (turnsText == null) return;
             turnsText.transform.DOKill();
             turnsText.transform.localScale = Vector3.one;
@@ -304,6 +317,7 @@ namespace AccountDown.App
 
         private void OnWon()
         {
+            if (sfx != null) sfx.Win();
             if (balanceText != null)
             {
                 balanceText.color = winColor;
@@ -352,6 +366,7 @@ namespace AccountDown.App
 
         private void OnLost()
         {
+            if (sfx != null) sfx.Lose();  // Lost fires for overshoot too — sound it once, here.
             // Overshoot already set a richer message; only fill the turn-exhaustion case.
             if (statusText != null && string.IsNullOrEmpty(statusText.text))
                 SetStatus("Time's up. The account is still hot.", loseColor);
@@ -397,6 +412,7 @@ namespace AccountDown.App
         {
             if (_currentOffer == null || index < 0 || index >= _currentOffer.Count) return;
 
+            if (sfx != null) sfx.UiClick();
             _run.AddItem(_currentOffer[index]);
             _currentOffer = null;
             if (itemOfferPanel != null) itemOfferPanel.SetActive(false);
@@ -454,6 +470,7 @@ namespace AccountDown.App
         {
             if (_currentEvent == null) return;
 
+            if (sfx != null) sfx.UiClick();
             EventChoice choice = index == 0 ? _currentEvent.A : _currentEvent.B;
             _run.ApplyEventChoice(choice);
             _currentEvent = null;
@@ -498,6 +515,7 @@ namespace AccountDown.App
             if (turnsText != null) turnsText.text = _session.TurnsLeft.ToString();
             RefreshHand();
             RefreshDeck();
+            RefreshWinBand();
             RefreshTelegraph();
             RefreshDanger();
             RefreshDiscardButton();
@@ -506,6 +524,7 @@ namespace AccountDown.App
 
         private void SetSteer(DrawMode mode)
         {
+            if (sfx != null && _steer != mode) sfx.Steer();
             _steer = mode;
             UpdateSteerButtons();
         }
@@ -524,6 +543,7 @@ namespace AccountDown.App
         private void ToggleDiscard()
         {
             _discardMode = _session.CanDiscard && !_discardMode;
+            if (sfx != null) sfx.UiClick();
             RefreshDiscardButton();
         }
 
@@ -585,6 +605,14 @@ namespace AccountDown.App
             }
         }
 
+        private void RefreshWinBand()
+        {
+            if (winBandText == null) return;
+            winBandText.text = (_session.WinLow == 0 && _session.WinHigh == 0)
+                ? "win: land on exactly 0"
+                : $"win: land within {_session.WinLow}  ..  +{_session.WinHigh}";
+        }
+
         private void RefreshTelegraph()
         {
             if (interestTelegraphText == null) return;
@@ -602,15 +630,24 @@ namespace AccountDown.App
 
             IReadOnlyList<Card> hand = _session.Hand;
             bool interactable = !_session.IsOver;
+            int shown = Mathf.Min(hand.Count, cardSlots.Length);
 
             for (int i = 0; i < cardSlots.Length; i++)
             {
                 if (cardSlots[i] == null) continue;
 
                 if (i < hand.Count)
+                {
+                    // Re-centre: hand size varies per account and shrinks as it empties.
+                    var rt = (RectTransform)cardSlots[i].transform;
+                    rt.anchoredPosition = new Vector2((i - (shown - 1) * 0.5f) * cardSpacing,
+                                                      rt.anchoredPosition.y);
                     cardSlots[i].Bind(i, hand[i], OnCardClicked, interactable);
+                }
                 else
+                {
                     cardSlots[i].SetEmpty();
+                }
             }
         }
     }
