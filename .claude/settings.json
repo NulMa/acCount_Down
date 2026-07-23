@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:/Users/NullMa/UnityProjects/acCount_Down/.claude/hooks/block-unity-assets.ps1\""
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-unity-assets.ps1\""
           }
         ]
       }
