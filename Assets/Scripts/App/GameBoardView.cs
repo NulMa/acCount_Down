@@ -1,0 +1,617 @@
+using System.Collections.Generic;
+using AccountDown.Core;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using DG.Tweening;
+
+namespace AccountDown.App
+{
+    /// <summary>
+    /// Scene-side driver. Owns a <see cref="RunManager"/> (roguelite: a master seed
+    /// yields a sequence of solver-verified accounts) and a per-account
+    /// <see cref="GameSession"/>, and reflects both onto in-scene uGUI. On a win it
+    /// advances the run; on a loss it starts a fresh run under a new seed.
+    /// All UI is authored in the scene; this only reads/animates existing objects.
+    /// </summary>
+    public sealed class GameBoardView : MonoBehaviour
+    {
+        [Header("Run (roguelite)")]
+        [SerializeField] private bool useGeneratedRun = true;
+        [SerializeField] private int accountsPerRun = 5;
+        [Tooltip("0 = fresh random run each launch; non-zero = reproducible run.")]
+        [SerializeField] private int masterSeed = 0;
+
+        [Header("Single-level source (used when Use Generated Run is off)")]
+        [SerializeField] private AccountDown.Data.AccountDefinition account;
+
+        [Header("Inline config (fallback when no run and no AccountDefinition)")]
+        [SerializeField] private int initialBalance = 100;
+        [SerializeField] private float interestRate = 0.10f;
+        [SerializeField] private int turns = 6;
+        [SerializeField] private int handSize = 5;
+        [SerializeField] private int[] deckValues = { 7, 13, 20, 5, 11, 17, 3, 9, 25, 15, 8, 4 };
+
+        [Header("UI references — wire in scene")]
+        [SerializeField] private TMP_Text balanceText;
+        [SerializeField] private TMP_Text turnsText;
+        [SerializeField] private TMP_Text interestPopText;   // pre-placed floating "+interest"
+        [SerializeField] private TMP_Text statusText;
+        [SerializeField] private TMP_Text progressText;      // "ACCOUNT n/m"
+        [SerializeField] private TMP_Text[] previewLabels;   // upcoming draws (read the deck)
+        [SerializeField] private TMP_Text interestTelegraphText; // "+N next" enemy telegraph
+        [SerializeField] private CardButtonView[] cardSlots;
+        [SerializeField] private Button contextButton;       // Restart / Next Account / New Run
+        [SerializeField] private TMP_Text contextButtonLabel;
+
+        [Header("Item offer (between-account pick)")]
+        [SerializeField] private GameObject itemOfferPanel;
+        [SerializeField] private Button[] itemOfferButtons;
+        [SerializeField] private TMP_Text[] itemOfferNames;
+        [SerializeField] private TMP_Text[] itemOfferDescs;
+
+        [Header("Event node (between-account 2-choice)")]
+        [SerializeField] private GameObject eventPanel;
+        [SerializeField] private TMP_Text eventTitle;
+        [SerializeField] private TMP_Text eventFlavor;
+        [SerializeField] private Button[] eventButtons;
+        [SerializeField] private TMP_Text[] eventButtonLabels;
+        [SerializeField] private TMP_Text[] eventButtonDetails;
+
+        [Header("Controls: steer / discard / deck view")]
+        [SerializeField] private Button[] steerButtons;      // 0=Defensive 1=Random 2=Aggressive
+        [SerializeField] private Button discardButton;
+        [SerializeField] private TMP_Text discardLabel;
+        [SerializeField] private TMP_Text deckDefText;       // remaining cards <= threshold
+        [SerializeField] private TMP_Text deckAggText;       // remaining cards > threshold
+        [SerializeField] private TMP_Text deckThresholdText;
+
+        [Header("Colors")]
+        [SerializeField] private Color balanceNormal = new Color(0.90f, 0.95f, 1f);
+        [SerializeField] private Color winColor = new Color(0.45f, 0.95f, 0.55f);
+        [SerializeField] private Color loseColor = new Color(0.95f, 0.35f, 0.35f);
+        [SerializeField] private Color dangerColor = new Color(1f, 0.55f, 0.25f);       // balance: no safe play
+        [SerializeField] private Color countdownNormal = new Color(1f, 0.75f, 0.35f);
+        [SerializeField] private Color countdownDanger = new Color(0.95f, 0.35f, 0.35f); // turns <= 2
+        [SerializeField] private Color steerActive = new Color(1f, 0.85f, 0.4f);
+        [SerializeField] private Color steerInactive = new Color(0.16f, 0.19f, 0.26f);
+
+        private enum ButtonAction { RestartAccount, NextAccount, NewRun }
+
+        private static readonly DrawMode[] SteerOrder = { DrawMode.Defensive, DrawMode.Random, DrawMode.Aggressive };
+
+        private GameSession _session;
+        private RunManager _run;
+        private ButtonAction _buttonAction = ButtonAction.RestartAccount;
+        private Vector3 _interestPopHome;
+        private IReadOnlyList<ItemDefinition> _currentOffer;
+        private EventDefinition _currentEvent;
+        private DrawMode _steer = DrawMode.Random;
+        private bool _discardMode;
+
+        private void Awake()
+        {
+            if (interestPopText != null)
+            {
+                _interestPopHome = interestPopText.rectTransform.anchoredPosition;
+                interestPopText.alpha = 0f;
+            }
+        }
+
+        private void Start()
+        {
+            if (contextButton != null)
+                contextButton.onClick.AddListener(OnContextButton);
+
+            if (itemOfferButtons != null)
+            {
+                for (int i = 0; i < itemOfferButtons.Length; i++)
+                {
+                    int idx = i;
+                    if (itemOfferButtons[i] != null)
+                        itemOfferButtons[i].onClick.AddListener(() => PickItem(idx));
+                }
+            }
+            if (itemOfferPanel != null) itemOfferPanel.SetActive(false);
+
+            if (eventButtons != null)
+            {
+                for (int i = 0; i < eventButtons.Length; i++)
+                {
+                    int idx = i;
+                    if (eventButtons[i] != null)
+                        eventButtons[i].onClick.AddListener(() => ChooseEvent(idx));
+                }
+            }
+            if (eventPanel != null) eventPanel.SetActive(false);
+
+            if (steerButtons != null)
+            {
+                for (int i = 0; i < steerButtons.Length; i++)
+                {
+                    int idx = i;
+                    if (steerButtons[i] != null)
+                        steerButtons[i].onClick.AddListener(() => SetSteer(idx < SteerOrder.Length ? SteerOrder[idx] : DrawMode.Random));
+                }
+            }
+            if (discardButton != null)
+                discardButton.onClick.AddListener(ToggleDiscard);
+
+            BeginRun();
+        }
+
+        // ---- Run / account lifecycle ----
+
+        private void BeginRun()
+        {
+            if (useGeneratedRun)
+            {
+                int seed = masterSeed != 0 ? masterSeed : Random.Range(1, int.MaxValue);
+                _run = new RunManager(seed, accountsPerRun);
+            }
+            LoadCurrentAccount();
+        }
+
+        private void LoadCurrentAccount()
+        {
+            BindSession(ResolveConfig());
+        }
+
+        private AccountConfig ResolveConfig()
+        {
+            if (useGeneratedRun && _run != null)
+            {
+                AccountConfig generated = _run.CurrentAccount();
+                if (generated != null) return generated;
+            }
+            if (account != null) return account.ToConfig();
+            return new AccountConfig(initialBalance, interestRate, turns, handSize, deckValues);
+        }
+
+        private void BindSession(AccountConfig config)
+        {
+            Unsubscribe();
+            ItemModifiers mods = (useGeneratedRun && _run != null) ? _run.Loadout : null;
+            _session = new GameSession(config, null, mods);
+            Subscribe();
+
+            if (itemOfferPanel != null) itemOfferPanel.SetActive(false);
+            if (eventPanel != null) eventPanel.SetActive(false);
+            if (contextButton != null) contextButton.gameObject.SetActive(true);
+
+            ClearTransientUI();
+            SetButton(ButtonAction.RestartAccount);
+            UpdateProgress();
+            RefreshAll();
+        }
+
+        private void Subscribe()
+        {
+            _session.CardSpent += OnCardSpent;
+            _session.InterestApplied += OnInterestApplied;
+            _session.TurnCountChanged += OnTurnCountChanged;
+            _session.Won += OnWon;
+            _session.Overshoot += OnOvershoot;
+            _session.Lost += OnLost;
+        }
+
+        private void Unsubscribe()
+        {
+            if (_session == null) return;
+            _session.CardSpent -= OnCardSpent;
+            _session.InterestApplied -= OnInterestApplied;
+            _session.TurnCountChanged -= OnTurnCountChanged;
+            _session.Won -= OnWon;
+            _session.Overshoot -= OnOvershoot;
+            _session.Lost -= OnLost;
+        }
+
+        // ---- Context button ----
+
+        private void SetButton(ButtonAction action)
+        {
+            _buttonAction = action;
+            if (contextButtonLabel == null) return;
+            switch (action)
+            {
+                case ButtonAction.NextAccount: contextButtonLabel.text = "Next Account →"; break;
+                case ButtonAction.NewRun: contextButtonLabel.text = "New Run"; break;
+                default: contextButtonLabel.text = "Restart"; break;
+            }
+        }
+
+        private void OnContextButton()
+        {
+            switch (_buttonAction)
+            {
+                case ButtonAction.NextAccount:
+                    _run.Advance();
+                    LoadCurrentAccount();
+                    break;
+                case ButtonAction.NewRun:
+                    if (_run != null) _run.RestartRun(Random.Range(1, int.MaxValue));
+                    LoadCurrentAccount();
+                    break;
+                default:
+                    _session.Reset();
+                    ClearTransientUI();
+                    SetButton(ButtonAction.RestartAccount);
+                    RefreshAll();
+                    break;
+            }
+        }
+
+        // ---- Input ----
+
+        private void OnCardClicked(int handIndex)
+        {
+            if (_session.IsOver) return;
+            if (_discardMode && _session.CanDiscard)
+            {
+                _session.DiscardCard(handIndex, _steer);
+                _discardMode = false;
+            }
+            else
+            {
+                _discardMode = false;
+                _session.PlayCard(handIndex, _steer);
+            }
+            RefreshAll();
+        }
+
+        // ---- Art-event hooks → juice ----
+
+        private void OnCardSpent(CardSpentInfo info)
+        {
+            if (balanceText != null)
+            {
+                balanceText.transform.DOKill();
+                balanceText.transform.localScale = Vector3.one;
+                balanceText.transform.DOPunchScale(Vector3.one * 0.18f, 0.22f, 6, 0.7f);
+            }
+        }
+
+        private void OnInterestApplied(InterestInfo info)
+        {
+            if (balanceText != null)  // interest "hit" — shake the balance
+                balanceText.transform.DOShakePosition(0.3f, new Vector3(12f, 6f, 0f), 14, 90, false, true);
+
+            if (interestPopText == null) return;
+
+            interestPopText.text = $"+{info.Amount}";
+            interestPopText.color = loseColor;
+            interestPopText.alpha = 1f;
+
+            RectTransform rt = interestPopText.rectTransform;
+            rt.DOKill();
+            rt.anchoredPosition = _interestPopHome;
+
+            Sequence seq = DOTween.Sequence();
+            seq.Append(rt.DOAnchorPosY(_interestPopHome.y + 60f, 0.7f).SetEase(Ease.OutCubic));
+            seq.Join(DOVirtual.Float(1f, 0f, 0.7f, v =>
+            {
+                if (interestPopText != null) interestPopText.alpha = v;
+            }));
+        }
+
+        private void OnTurnCountChanged(int turnsLeft)
+        {
+            if (turnsText == null) return;
+            turnsText.transform.DOKill();
+            turnsText.transform.localScale = Vector3.one;
+            turnsText.transform.DOPunchScale(Vector3.one * 0.15f, 0.2f, 6, 0.7f);
+        }
+
+        private void OnWon()
+        {
+            if (balanceText != null)
+            {
+                balanceText.color = winColor;
+                balanceText.transform.DOKill();
+                balanceText.transform.localScale = Vector3.one;
+                balanceText.transform.DOPunchScale(Vector3.one * 0.5f, 0.55f, 8, 0.6f);  // "0!" burst
+            }
+
+            if (useGeneratedRun && _run != null)
+            {
+                bool wasLastAccount = _run.AccountNumber >= _run.AccountsPerRun;
+                if (wasLastAccount)
+                {
+                    SetStatus("ALL ACCOUNTS LAUNDERED. Run cleared.", winColor);
+                    SetButton(ButtonAction.NewRun);
+                }
+                else if (_run.NodeAfterCurrent() == InterNode.Item)
+                {
+                    SetStatus("0. EXACTLY. Pick a core.", winColor);
+                    ShowItemOffer();
+                }
+                else if (_run.NodeAfterCurrent() == InterNode.Event)
+                {
+                    SetStatus("0. EXACTLY.", winColor);
+                    ShowEvent();
+                }
+                else
+                {
+                    SetStatus("0. EXACTLY. On to the next account.", winColor);
+                    SetButton(ButtonAction.NextAccount);
+                }
+            }
+            else
+            {
+                SetStatus("0. EXACTLY.", winColor);
+                SetButton(ButtonAction.RestartAccount);
+            }
+        }
+
+        private void OnOvershoot()
+        {
+            if (balanceText != null) balanceText.color = loseColor;
+            SetStatus("OVERSHOT — you owe worse people now.", loseColor);
+            SetLossButton();
+        }
+
+        private void OnLost()
+        {
+            // Overshoot already set a richer message; only fill the turn-exhaustion case.
+            if (statusText != null && string.IsNullOrEmpty(statusText.text))
+                SetStatus("Time's up. The account is still hot.", loseColor);
+            SetLossButton();
+        }
+
+        private void SetLossButton()
+        {
+            SetButton(useGeneratedRun && _run != null ? ButtonAction.NewRun : ButtonAction.RestartAccount);
+        }
+
+        // ---- Item offer (between-account pick) ----
+
+        private void ShowItemOffer()
+        {
+            if (itemOfferPanel == null || itemOfferButtons == null)
+            {
+                // No offer UI wired — fall back to a plain advance.
+                SetButton(ButtonAction.NextAccount);
+                return;
+            }
+
+            _currentOffer = _run.OfferItems(itemOfferButtons.Length);
+
+            for (int i = 0; i < itemOfferButtons.Length; i++)
+            {
+                bool has = _currentOffer != null && i < _currentOffer.Count;
+                if (itemOfferButtons[i] != null) itemOfferButtons[i].gameObject.SetActive(has);
+                if (!has) continue;
+
+                ItemDefinition item = _currentOffer[i];
+                if (itemOfferNames != null && i < itemOfferNames.Length && itemOfferNames[i] != null)
+                    itemOfferNames[i].text = item.Name;
+                if (itemOfferDescs != null && i < itemOfferDescs.Length && itemOfferDescs[i] != null)
+                    itemOfferDescs[i].text = DescribeItem(item);
+            }
+
+            if (contextButton != null) contextButton.gameObject.SetActive(false);
+            itemOfferPanel.SetActive(true);
+        }
+
+        private void PickItem(int index)
+        {
+            if (_currentOffer == null || index < 0 || index >= _currentOffer.Count) return;
+
+            _run.AddItem(_currentOffer[index]);
+            _currentOffer = null;
+            if (itemOfferPanel != null) itemOfferPanel.SetActive(false);
+
+            _run.Advance();
+            LoadCurrentAccount();
+        }
+
+        private static string DescribeItem(ItemDefinition it)
+        {
+            var parts = new List<string>();
+            if (it.WinLow != 0 || it.WinHigh != 0) parts.Add($"Land within [{it.WinLow}, +{it.WinHigh}]");
+            if (it.HandSizeDelta != 0) parts.Add($"Hand {Signed(it.HandSizeDelta)}");
+            if (it.TurnsDelta != 0) parts.Add($"Turns {Signed(it.TurnsDelta)}");
+            if (System.Math.Abs(it.InterestRateMul - 1.0) > 0.001) parts.Add($"Interest x{it.InterestRateMul:0.##}");
+            if (it.LastTurnAutoDeduct != 0) parts.Add($"Final turn -{it.LastTurnAutoDeduct}");
+
+            string effect = string.Join("   ", parts);
+            return string.IsNullOrEmpty(it.Flavor) ? effect : effect + "\n\n" + it.Flavor;
+        }
+
+        private static string Signed(int v) => v > 0 ? "+" + v : v.ToString();
+
+        // ---- Event node (between-account 2-choice) ----
+
+        private void ShowEvent()
+        {
+            if (eventPanel == null || eventButtons == null)
+            {
+                SetButton(ButtonAction.NextAccount);
+                return;
+            }
+
+            _currentEvent = _run.OfferEvent();
+            if (eventTitle != null) eventTitle.text = _currentEvent.Name;
+            if (eventFlavor != null) eventFlavor.text = _currentEvent.Flavor;
+
+            EventChoice[] choices = { _currentEvent.A, _currentEvent.B };
+            for (int i = 0; i < eventButtons.Length; i++)
+            {
+                bool has = i < choices.Length;
+                if (eventButtons[i] != null) eventButtons[i].gameObject.SetActive(has);
+                if (!has) continue;
+                if (eventButtonLabels != null && i < eventButtonLabels.Length && eventButtonLabels[i] != null)
+                    eventButtonLabels[i].text = choices[i].Label;
+                if (eventButtonDetails != null && i < eventButtonDetails.Length && eventButtonDetails[i] != null)
+                    eventButtonDetails[i].text = choices[i].Detail;
+            }
+
+            if (contextButton != null) contextButton.gameObject.SetActive(false);
+            eventPanel.SetActive(true);
+        }
+
+        private void ChooseEvent(int index)
+        {
+            if (_currentEvent == null) return;
+
+            EventChoice choice = index == 0 ? _currentEvent.A : _currentEvent.B;
+            _run.ApplyEventChoice(choice);
+            _currentEvent = null;
+            if (eventPanel != null) eventPanel.SetActive(false);
+
+            _run.Advance();
+            LoadCurrentAccount();
+        }
+
+        // ---- Rendering ----
+
+        private void SetStatus(string text, Color color)
+        {
+            if (statusText == null) return;
+            statusText.text = text;
+            statusText.color = color;
+        }
+
+        private void ClearTransientUI()
+        {
+            if (statusText != null) statusText.text = string.Empty;
+            if (balanceText != null) balanceText.color = balanceNormal;
+            if (interestPopText != null)
+            {
+                interestPopText.rectTransform.DOKill();
+                interestPopText.rectTransform.anchoredPosition = _interestPopHome;
+                interestPopText.alpha = 0f;
+            }
+        }
+
+        private void UpdateProgress()
+        {
+            if (progressText == null) return;
+            progressText.text = (useGeneratedRun && _run != null)
+                ? $"ACCOUNT {_run.AccountNumber}/{_run.AccountsPerRun}"
+                : string.Empty;
+        }
+
+        private void RefreshAll()
+        {
+            if (balanceText != null) balanceText.text = _session.Balance.ToString();
+            if (turnsText != null) turnsText.text = _session.TurnsLeft.ToString();
+            RefreshHand();
+            RefreshDeck();
+            RefreshTelegraph();
+            RefreshDanger();
+            RefreshDiscardButton();
+            UpdateSteerButtons();
+        }
+
+        private void SetSteer(DrawMode mode)
+        {
+            _steer = mode;
+            UpdateSteerButtons();
+        }
+
+        private void UpdateSteerButtons()
+        {
+            if (steerButtons == null) return;
+            for (int i = 0; i < steerButtons.Length; i++)
+            {
+                if (steerButtons[i] == null || steerButtons[i].image == null) continue;
+                bool active = i < SteerOrder.Length && SteerOrder[i] == _steer;
+                steerButtons[i].image.color = active ? steerActive : steerInactive;
+            }
+        }
+
+        private void ToggleDiscard()
+        {
+            _discardMode = _session.CanDiscard && !_discardMode;
+            RefreshDiscardButton();
+        }
+
+        private void RefreshDiscardButton()
+        {
+            if (!_session.CanDiscard) _discardMode = false;
+            if (discardButton != null) discardButton.interactable = _session.CanDiscard;
+            if (discardLabel != null)
+                discardLabel.text = _discardMode
+                    ? $"pick a card ({_session.DiscardsLeftThisAccount})"
+                    : $"Discard ({_session.DiscardsLeftThisAccount})";
+        }
+
+        private void RefreshDeck()
+        {
+            int th = _session.DrawThreshold;
+            if (deckThresholdText != null) deckThresholdText.text = "threshold " + th;
+
+            var low = new List<int>();
+            var high = new List<int>();
+            foreach (Card c in _session.DrawPile)
+            {
+                if (c.Value <= th) low.Add(c.Value); else high.Add(c.Value);
+            }
+            low.Sort(); high.Sort();
+            if (deckDefText != null) deckDefText.text = $"DEF (<={th}):  " + string.Join("  ", low);
+            if (deckAggText != null) deckAggText.text = $"AGG (>{th}):  " + string.Join("  ", high);
+        }
+
+        private void RefreshDanger()
+        {
+            // Balance turns to a warning color when no card can avoid overshoot this
+            // turn (min hand value already exceeds the balance). Leave terminal
+            // (win/lose) colors alone.
+            if (balanceText != null && !_session.IsOver)
+                balanceText.color = MinHandValue() > _session.Balance ? dangerColor : balanceNormal;
+
+            // Countdown reddens under pressure.
+            if (turnsText != null)
+                turnsText.color = (!_session.IsOver && _session.TurnsLeft <= 2) ? countdownDanger : countdownNormal;
+        }
+
+        private int MinHandValue()
+        {
+            int min = int.MaxValue;
+            foreach (Card c in _session.Hand)
+                if (c.Value < min) min = c.Value;
+            return min;
+        }
+
+        private void RefreshPreview()
+        {
+            if (previewLabels == null) return;
+            IReadOnlyList<Card> upcoming = _session.PeekUpcoming(previewLabels.Length);
+            for (int i = 0; i < previewLabels.Length; i++)
+            {
+                if (previewLabels[i] == null) continue;
+                previewLabels[i].text = i < upcoming.Count ? upcoming[i].ToString() : string.Empty;
+            }
+        }
+
+        private void RefreshTelegraph()
+        {
+            if (interestTelegraphText == null) return;
+            if (_session.InterestRate <= 0.0 || _session.IsOver)
+            {
+                interestTelegraphText.text = string.Empty;
+                return;
+            }
+            interestTelegraphText.text = $"interest +{_session.ProjectedInterest} next";
+        }
+
+        private void RefreshHand()
+        {
+            if (cardSlots == null) return;
+
+            IReadOnlyList<Card> hand = _session.Hand;
+            bool interactable = !_session.IsOver;
+
+            for (int i = 0; i < cardSlots.Length; i++)
+            {
+                if (cardSlots[i] == null) continue;
+
+                if (i < hand.Count)
+                    cardSlots[i].Bind(i, hand[i], OnCardClicked, interactable);
+                else
+                    cardSlots[i].SetEmpty();
+            }
+        }
+    }
+}

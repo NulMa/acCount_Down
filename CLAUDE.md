@@ -27,6 +27,9 @@ Design docs: `Docs/기획서.md` (design), `Docs/기술스택.md` (libraries + a
 - `App` — bootstrap, scene glue.
 (These may not all exist yet — check the Assets/ tree.)
 
+## UI convention
+- **Build UI inside the scene, not spawned at runtime.** Lay out UI in-scene so it renders and can be inspected/adjusted in the **Editor without entering Play mode**. Avoid UI that only exists once Play mode instantiates it. This keeps layout, sizing, and juice tweakable directly in the Scene/Game view during authoring.
+
 ## Harness (`.claude/`)
 - Agents: `planner` (read-only architect), `implementer` (C# edits), `reviewer` (read-only diff review).
 - Safety hook: `.claude/hooks/block-unity-assets.ps1`.
