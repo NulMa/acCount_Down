@@ -39,8 +39,13 @@ namespace AccountDown.Core
                 DeckSize = 7,
                 MinCard = 2,
                 MaxCard = 12 + tier,
-                RequirePlanning = tier >= 2,
-                MaxAttempts = 20000
+                // Off everywhere: requiring a non-greedy account is what makes the
+                // generator spin for seconds (it kept searching for one that the greedy
+                // heuristic can't beat), which froze account loads. Difficulty is
+                // carried by the tier ramp (balance, interest, turns) instead, and the
+                // steer/discard tools keep even a greedy-solvable account non-trivial.
+                RequirePlanning = false,
+                MaxAttempts = 3000
             };
         }
 
@@ -71,7 +76,17 @@ namespace AccountDown.Core
         public static AccountConfig Generate(int seed, GenParams p, ItemModifiers mods = null, double balanceMul = 1.0, int balanceDelta = 0)
         {
             var rng = new Random(seed);
-            AccountConfig easyFallback = null;
+            AccountConfig easyFallback = null;   // first solvable account seen
+            AccountConfig lastCfg = null;        // last account tried, for the worst case
+
+            // Hard wall-clock guard on the whole search. A heavy loadout / event combo
+            // can make solvable accounts rare and each solver check slow, so generation
+            // could otherwise run for seconds and freeze the account load. Once the
+            // budget is spent we ship the best account we have — a solvable one if any
+            // was found, else the last one tried. Trades a little seed determinism (and,
+            // very rarely, a non-solvable account) for never stuttering the game.
+            var start = DateTime.UtcNow;
+            const double timeBudgetMs = 150.0;
 
             int maxAttempts = p.MaxAttempts > 0 ? p.MaxAttempts : 20000;
             for (int attempt = 0; attempt < maxAttempts; attempt++)
@@ -87,6 +102,13 @@ namespace AccountDown.Core
                     deck.Add(p.MinCard + rng.Next(cardSpan));
 
                 var cfg = new AccountConfig(balance, p.InterestRate, p.Turns, p.HandSize, deck, false);
+                lastCfg = cfg;
+
+                // Check the clock before the slow solver call, not after, so an
+                // over-budget iteration ships immediately instead of paying for one
+                // more full search.
+                if ((DateTime.UtcNow - start).TotalMilliseconds > timeBudgetMs)
+                    return easyFallback ?? cfg;
 
                 if (!AccountSolver.IsSolvable(cfg, mods)) continue;
 
@@ -96,7 +118,7 @@ namespace AccountDown.Core
                 if (easyFallback == null) easyFallback = cfg;
             }
 
-            return easyFallback;
+            return easyFallback ?? lastCfg;
         }
     }
 }

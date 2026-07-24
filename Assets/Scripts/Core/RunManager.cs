@@ -98,7 +98,9 @@ namespace AccountDown.Core
             }
             // Difficulty rises within an audit and again across audits, so each audit
             // replays a warm-up→puzzle ramp while later audits sit higher overall.
-            int tier = PosInAudit + CurrentAudit * 2;
+            // Capped at 5: the solver's search explodes with tier (tier 6 is already
+            // ~0.2s and worse under a heavy loadout), which would stutter account loads.
+            int tier = Math.Min(PosInAudit + CurrentAudit * 2, 5);
             return AccountGenerator.Generate(seed, tier, mods, balMul, balDelta);
         }
 

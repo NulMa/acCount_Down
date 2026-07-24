@@ -85,7 +85,7 @@ namespace BalanceHarness
             {
                 for (int pos = 0; pos < 5; pos++)
                 {
-                    int tier = pos + audit * 2;
+                    int tier = Math.Min(pos + audit * 2, 6);   // matches RunManager's cap
                     // Few samples: each high-tier generation runs the solver to
                     // exhaustion, so a large N here takes minutes.
                     const int n = 30;

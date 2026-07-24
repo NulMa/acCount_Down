@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace AccountDown.Core
@@ -25,6 +26,18 @@ namespace AccountDown.Core
         public static bool TrySolve(AccountConfig config, out List<int> winningLine)
             => TrySolve(config, null, out winningLine);
 
+        /// <summary>
+        /// Node budget for one search. The tree explodes with turn count and hand
+        /// size (a big loadout at a high tier can take seconds), which would stutter
+        /// account loads. Exhausting the budget reports "not solvable", so the
+        /// generator simply skips that account and draws another — bounding the
+        /// worst-case generation time. Large enough that ordinary accounts finish
+        /// well within it, so it almost never causes a false negative.
+        /// </summary>
+        private const int NodeBudget = 400000;         // safety net; the time cap below is the real bound
+        private const double TimeBudgetMs = 80.0;       // wall-clock cap per search — a big loadout at a high
+                                                        // tier can otherwise take seconds and freeze the load
+
         /// <summary>As above, applying an equipped-item loadout.</summary>
         public static bool TrySolve(AccountConfig config, ItemModifiers mods, out List<int> winningLine)
         {
@@ -33,15 +46,20 @@ namespace AccountDown.Core
                 return false; // undefined for shuffled decks — author puzzles with ShuffleDeck=false
 
             var root = new GameSession(config, null, mods);
-            return Search(root, new HashSet<string>(), winningLine);
+            int budget = NodeBudget;
+            DateTime deadline = DateTime.UtcNow.AddMilliseconds(TimeBudgetMs);
+            return Search(root, new HashSet<string>(), winningLine, ref budget, deadline);
         }
 
         private static readonly DrawMode[] SteerModes = { DrawMode.Defensive, DrawMode.Aggressive };
 
-        private static bool Search(GameSession g, HashSet<string> visited, List<int> line)
+        private static bool Search(GameSession g, HashSet<string> visited, List<int> line, ref int budget, DateTime deadline)
         {
             if (g.Status == GameStatus.Won) return true;
             if (g.IsOver) return false;
+            if (--budget <= 0) return false;   // budget exhausted → treat as unsolvable, skip this account
+            // Cheap periodic clock check (every 1024 nodes) so one search can't run for seconds.
+            if ((budget & 0x3FF) == 0 && DateTime.UtcNow > deadline) return false;
 
             if (!visited.Add(g.StateSignature())) return false;
 
@@ -60,7 +78,7 @@ namespace AccountDown.Core
                     GameSession child = g.Clone();
                     child.PlayCard(i, mode, true); // deterministic: secure the extreme of the steer
                     line.Add(value);
-                    if (Search(child, visited, line)) return true;
+                    if (Search(child, visited, line, ref budget, deadline)) return true;
                     line.RemoveAt(line.Count - 1);
                 }
             }
