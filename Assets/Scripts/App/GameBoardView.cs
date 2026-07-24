@@ -73,6 +73,8 @@ namespace AccountDown.App
         [SerializeField] private string mainMenuSceneName = "MainMenu";
         [Tooltip("Coaching line shown only during the tutorial account.")]
         [SerializeField] private TMP_Text tutorialText;
+        [Tooltip("Cores picked so far. The build is the point of the item system, so it has to be visible.")]
+        [SerializeField] private TMP_Text loadoutText;
 
         [Header("Cast (art slots — drop sprites in the scene)")]
         [Tooltip("Stage: the detective. Gets angrier per account.")]
@@ -268,6 +270,7 @@ namespace AccountDown.App
             UpdateProgress();
             RefreshCast();
             RefreshTutorialText();
+            RefreshLoadout();
             RefreshAll();
         }
 
@@ -554,7 +557,8 @@ namespace AccountDown.App
             LoadCurrentAccount();
         }
 
-        private static string DescribeItem(ItemDefinition it)
+        /// <summary>Just the mechanical effects, for the offer card and the loadout list.</summary>
+        private static string EffectSummary(ItemDefinition it)
         {
             var parts = new List<string>();
             if (it.WinLow != 0 || it.WinHigh != 0) parts.Add($"Land within [{it.WinLow}, +{it.WinHigh}]");
@@ -562,8 +566,12 @@ namespace AccountDown.App
             if (it.TurnsDelta != 0) parts.Add($"Turns {Signed(it.TurnsDelta)}");
             if (System.Math.Abs(it.InterestRateMul - 1.0) > 0.001) parts.Add($"Interest x{it.InterestRateMul:0.##}");
             if (it.LastTurnAutoDeduct != 0) parts.Add($"Final turn -{it.LastTurnAutoDeduct}");
+            return string.Join("   ", parts);
+        }
 
-            string effect = string.Join("   ", parts);
+        private static string DescribeItem(ItemDefinition it)
+        {
+            string effect = EffectSummary(it);
             return string.IsNullOrEmpty(it.Flavor) ? effect : effect + "\n\n" + it.Flavor;
         }
 
@@ -677,6 +685,28 @@ namespace AccountDown.App
         private void TintIfArt(Image slot)
         {
             if (slot != null && slot.sprite != null) slot.color = castTint;
+        }
+
+        /// <summary>
+        /// List the cores picked this run. Without this the build is invisible: a
+        /// widened win band shows up in the band label, but "Hand +1" or "Interest
+        /// x0.5" leave no trace on the board at all.
+        /// </summary>
+        private void RefreshLoadout()
+        {
+            if (loadoutText == null) return;
+
+            if (!useGeneratedRun || _run == null || _run.Items.Count == 0)
+            {
+                loadoutText.text = string.Empty;
+                return;
+            }
+
+            var lines = new List<string>();
+            foreach (ItemDefinition it in _run.Items)
+                lines.Add($"{it.Name}\n<size=72%>{EffectSummary(it)}</size>");
+
+            loadoutText.text = "CORES\n\n" + string.Join("\n\n", lines);
         }
 
         private void RefreshAll()
