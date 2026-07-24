@@ -69,8 +69,7 @@ namespace AccountDown.App
         [SerializeField] private TMP_Text deckThresholdText;
 
         [Header("Menu / tutorial")]
-        [Tooltip("Board-side button that returns to the title scene.")]
-        [SerializeField] private Button menuButton;
+        [Tooltip("Scene loaded when the tutorial finishes. Pausing is PauseMenuView's job.")]
         [SerializeField] private string mainMenuSceneName = "MainMenu";
         [Tooltip("Coaching line shown only during the tutorial account.")]
         [SerializeField] private TMP_Text tutorialText;
@@ -182,8 +181,6 @@ namespace AccountDown.App
             }
             if (discardButton != null)
                 discardButton.onClick.AddListener(ToggleDiscard);
-
-            if (menuButton != null) menuButton.onClick.AddListener(BackToMainMenu);
 
             // The title scene decides how we start; the board just obeys.
             if (PlayerPrefs.GetInt(MainMenuView.StartModeKey, MainMenuView.ModeRun) == MainMenuView.ModeTutorial)
