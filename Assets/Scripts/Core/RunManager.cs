@@ -3,9 +3,6 @@ using System.Collections.Generic;
 
 namespace AccountDown.Core
 {
-    /// <summary>What sits between two accounts in the run structure.</summary>
-    public enum InterNode { None, Item, Event }
-
     /// <summary>
     /// Drives a roguelite run: a master seed deterministically yields a sequence
     /// of solver-verified accounts of rising difficulty. Winning advances; losing
@@ -28,9 +25,28 @@ namespace AccountDown.Core
 
         public int AccountIndex { get; private set; }
         public int AccountsPerRun { get; }
+        public int AccountsPerAudit { get; }
         public int MasterSeed => _masterSeed;
 
-        /// <summary>1-based position shown to the player (e.g. "Account 2/5").</summary>
+        /// <summary>How many audits the run is split into (each is <see cref="AccountsPerAudit"/> accounts).</summary>
+        public int AuditsPerRun => AccountsPerRun / AccountsPerAudit;
+
+        /// <summary>0-based audit the current account belongs to (0 = "1st Audit").</summary>
+        public int CurrentAudit => AccountIndex / AccountsPerAudit;
+
+        /// <summary>0-based position of the current account within its audit.</summary>
+        public int PosInAudit => AccountIndex % AccountsPerAudit;
+
+        /// <summary>1-based account within the current audit, for the "n/5" label.</summary>
+        public int AccountInAudit => PosInAudit + 1;
+
+        /// <summary>"1st" / "2nd" / "3rd" ... for the current audit.</summary>
+        public string AuditOrdinal => Ordinal(CurrentAudit + 1);
+
+        /// <summary>The just-won account is the last of its audit (an audit boundary).</summary>
+        public bool AtAuditEnd => PosInAudit == AccountsPerAudit - 1;
+
+        /// <summary>1-based position shown to the player.</summary>
         public int AccountNumber => AccountIndex + 1;
 
         /// <summary>True once every account in the run has been cleared.</summary>
@@ -42,11 +58,26 @@ namespace AccountDown.Core
         /// <summary>Aggregated deterministic modifiers from the equipped items.</summary>
         public ItemModifiers Loadout => ItemModifiers.From(_items);
 
-        public RunManager(int masterSeed, int accountsPerRun = 5)
+        public RunManager(int masterSeed, int auditsPerRun = 3, int accountsPerAudit = 5)
         {
             _masterSeed = masterSeed;
-            AccountsPerRun = accountsPerRun < 1 ? 1 : accountsPerRun;
+            if (auditsPerRun < 1) auditsPerRun = 1;
+            if (accountsPerAudit < 1) accountsPerAudit = 1;
+            AccountsPerAudit = accountsPerAudit;
+            AccountsPerRun = auditsPerRun * accountsPerAudit;
             AccountIndex = 0;
+        }
+
+        private static string Ordinal(int n)
+        {
+            if (n % 100 is >= 11 and <= 13) return n + "th";
+            switch (n % 10)
+            {
+                case 1: return n + "st";
+                case 2: return n + "nd";
+                case 3: return n + "rd";
+                default: return n + "th";
+            }
         }
 
         /// <summary>
@@ -65,25 +96,17 @@ namespace AccountDown.Core
                 balMul = _pendingBalanceMul;
                 balDelta = _pendingBalanceDelta;
             }
-            return AccountGenerator.Generate(seed, AccountIndex, mods, balMul, balDelta);
+            // Difficulty rises within an audit and again across audits, so each audit
+            // replays a warm-up→puzzle ramp while later audits sit higher overall.
+            int tier = PosInAudit + CurrentAudit * 2;
+            return AccountGenerator.Generate(seed, tier, mods, balMul, balDelta);
         }
 
         /// <summary>
-        /// What happens after the just-won current account, before the next one:
-        /// event after accounts 1 &amp; 3, item pick after 2 &amp; 4, nothing after the last.
+        /// An audit boundary carries an event then an item (the run start carries an
+        /// item only). Not the final audit's end, which is the run's end.
         /// </summary>
-        public InterNode NodeAfterCurrent()
-        {
-            if (RunComplete) return InterNode.None;
-            switch (AccountNumber)
-            {
-                case 1: return InterNode.Event;
-                case 2: return InterNode.Item;
-                case 3: return InterNode.Event;
-                case 4: return InterNode.Item;
-                default: return InterNode.None;
-            }
-        }
+        public bool BoundaryHasEvent => AtAuditEnd && CurrentAudit < AuditsPerRun - 1;
 
         /// <summary>
         /// A deterministic offer of up to <paramref name="count"/> distinct items not

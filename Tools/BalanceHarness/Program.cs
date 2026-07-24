@@ -24,6 +24,8 @@ namespace BalanceHarness
             Console.WriteLine("tier | gen%  greedy% | turns hand deck  bal      int   plan | forgive%  dead-open%");
             Console.WriteLine("-----+---------------+--------------------------------------+---------------------");
 
+            // Base tiers 0-4 with full-search forgiveness; higher tiers (audits reach 8)
+            // are covered gen%-only by CheckAuditRun, whose full search is too slow.
             for (int tier = 0; tier < 5; tier++)
             {
                 GenParams p = AccountGenerator.ForTier(tier);
@@ -60,7 +62,40 @@ namespace BalanceHarness
             Console.WriteLine();
             SampleLines();
             Console.WriteLine();
+            CheckAuditRun();
+            Console.WriteLine();
             CheckTutorial();
+        }
+
+        /// <summary>
+        /// Walk a full 3-audit / 15-account run the way RunManager does: tier =
+        /// pos-in-audit + audit*2. Every account must be solvable under the gate, or a
+        /// real run could dead-end. Reports the tier and forgiveness per slot.
+        /// </summary>
+        private static void CheckAuditRun()
+        {
+            // gen% only: solvability is what matters here and the tier table above
+            // already reports forgiveness per tier. Full-search forgiveness at tier 8
+            // is far too slow to run 15 times.
+            Console.WriteLine("audit run (3 audits x 5 accounts, tier = pos + audit*2)");
+            Console.WriteLine("audit acct tier | gen%");
+            Console.WriteLine("-----------------+------");
+
+            for (int audit = 0; audit < 3; audit++)
+            {
+                for (int pos = 0; pos < 5; pos++)
+                {
+                    int tier = pos + audit * 2;
+                    // Few samples: each high-tier generation runs the solver to
+                    // exhaustion, so a large N here takes minutes.
+                    const int n = 30;
+                    int made = 0;
+                    for (int s = 0; s < n; s++)
+                        if (AccountGenerator.Generate(Mix(7000 + audit, tier, s), tier) != null) made++;
+                    Console.WriteLine("  {0}    {1}    {2}  | {3,4:0.0}",
+                        audit + 1, pos + 1, tier, 100.0 * made / n);
+                }
+            }
         }
 
         /// <summary>

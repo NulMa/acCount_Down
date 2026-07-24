@@ -19,7 +19,9 @@ namespace AccountDown.App
     {
         [Header("Run (roguelite)")]
         [SerializeField] private bool useGeneratedRun = true;
-        [SerializeField] private int accountsPerRun = 5;
+        [Tooltip("A run is this many audits, each of accountsPerAudit accounts.")]
+        [SerializeField] private int auditsPerRun = 3;
+        [SerializeField] private int accountsPerAudit = 5;
         [Tooltip("0 = fresh random run each launch; non-zero = reproducible run.")]
         [SerializeField] private int masterSeed = 0;
 
@@ -139,6 +141,7 @@ namespace AccountDown.App
         private bool _discardMode;
         private bool _tutorial;
         private int _tutorialStep;
+        private bool _intermissionAdvance;   // audit-boundary item pick advances; the start pick does not
 
         private void Awake()
         {
@@ -232,9 +235,24 @@ namespace AccountDown.App
             if (useGeneratedRun)
             {
                 int seed = masterSeed != 0 ? masterSeed : Random.Range(1, int.MaxValue);
-                _run = new RunManager(seed, accountsPerRun);
+                _run = new RunManager(seed, auditsPerRun, accountsPerAudit);
+                LoadCurrentAccount();       // show account 1 behind the offer
+                BeginIntermission(false);   // ...then pick a starting core (no event, no advance)
+                return;
             }
             LoadCurrentAccount();
+        }
+
+        /// <summary>
+        /// Between-audit stop: an event (at boundaries only) then an item pick. The
+        /// start-of-run pick has no event and must not advance — it just re-generates
+        /// account 1 with the chosen core. Boundary picks advance to the next audit.
+        /// </summary>
+        private void BeginIntermission(bool advanceAfter)
+        {
+            _intermissionAdvance = advanceAfter;
+            if (advanceAfter && _run.BoundaryHasEvent) ShowEvent();
+            else ShowItemOffer();
         }
 
         private void LoadCurrentAccount()
@@ -462,21 +480,15 @@ namespace AccountDown.App
 
             if (useGeneratedRun && _run != null)
             {
-                bool wasLastAccount = _run.AccountNumber >= _run.AccountsPerRun;
-                if (wasLastAccount)
+                if (_run.AccountNumber >= _run.AccountsPerRun)
                 {
                     SetStatus("ALL ACCOUNTS LAUNDERED. Run cleared.", winColor);
                     SetButton(ButtonAction.NewRun);
                 }
-                else if (_run.NodeAfterCurrent() == InterNode.Item)
+                else if (_run.AtAuditEnd)   // last account of an audit (not the last audit)
                 {
-                    SetStatus("0. EXACTLY. Pick a core.", winColor);
-                    ShowItemOffer();
-                }
-                else if (_run.NodeAfterCurrent() == InterNode.Event)
-                {
-                    SetStatus("0. EXACTLY.", winColor);
-                    ShowEvent();
+                    SetStatus($"{_run.AuditOrdinal} audit cleared.", winColor);
+                    BeginIntermission(true);
                 }
                 else
                 {
@@ -553,8 +565,8 @@ namespace AccountDown.App
             _currentOffer = null;
             if (itemOfferPanel != null) itemOfferPanel.SetActive(false);
 
-            _run.Advance();
-            LoadCurrentAccount();
+            if (_intermissionAdvance) _run.Advance();   // boundary pick moves to the next audit
+            LoadCurrentAccount();                        // start pick just re-generates account 1
         }
 
         /// <summary>Just the mechanical effects, for the offer card and the loadout list.</summary>
@@ -617,8 +629,7 @@ namespace AccountDown.App
             _currentEvent = null;
             if (eventPanel != null) eventPanel.SetActive(false);
 
-            _run.Advance();
-            LoadCurrentAccount();
+            ShowItemOffer();   // an event is always followed by the audit's item pick
         }
 
         // ---- Rendering ----
@@ -647,7 +658,7 @@ namespace AccountDown.App
             if (progressText == null) return;
             if (_tutorial) { progressText.text = "TUTORIAL"; return; }
             progressText.text = (useGeneratedRun && _run != null)
-                ? $"ACCOUNT {_run.AccountNumber}/{_run.AccountsPerRun}"
+                ? $"{_run.AuditOrdinal.ToUpper()} AUDIT · {_run.AccountInAudit}/{_run.AccountsPerAudit}"
                 : string.Empty;
         }
 
@@ -657,18 +668,20 @@ namespace AccountDown.App
         /// </summary>
         private void RefreshCast()
         {
-            int account = (useGeneratedRun && _run != null) ? _run.AccountIndex : 0;
+            // Mood tracks the audit (0/1/2), not the account, so it matches the three
+            // detective stages and the three BGM tracks.
+            int audit = (useGeneratedRun && _run != null) ? _run.CurrentAudit : 0;
 
             if (detectiveImage != null)
             {
                 if (detectiveStages != null && detectiveStages.Length > 0)
                 {
-                    Sprite s = detectiveStages[Mathf.Clamp(account, 0, detectiveStages.Length - 1)];
+                    Sprite s = detectiveStages[Mathf.Clamp(audit, 0, detectiveStages.Length - 1)];
                     if (s != null) detectiveImage.sprite = s;
                 }
                 // Mono art drawn white: the mood can be pure tint, no extra sprites needed.
                 if (detectiveTints != null && detectiveTints.Length > 0)
-                    detectiveImage.color = detectiveTints[Mathf.Clamp(account, 0, detectiveTints.Length - 1)];
+                    detectiveImage.color = detectiveTints[Mathf.Clamp(audit, 0, detectiveTints.Length - 1)];
                 else
                     TintIfArt(detectiveImage);
             }
