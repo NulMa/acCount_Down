@@ -486,6 +486,8 @@ namespace AccountDown.App
             {
                 if (_run.AccountNumber >= _run.AccountsPerRun)
                 {
+                    // Run cleared: police arrive (siren) but the frog is relaxed (croak).
+                    if (sfx != null) { sfx.Siren(); sfx.FrogCroak(); }
                     SetStatus("ALL ACCOUNTS LAUNDERED. Run cleared.", winColor);
                     SetButton(ButtonAction.NewRun);
                 }
@@ -509,6 +511,7 @@ namespace AccountDown.App
 
         private void OnOvershoot()
         {
+            if (sfx != null) sfx.SnakeHiss();   // the boss surfaces
             if (balanceText != null) balanceText.color = loseColor;
             SetStatus("OVERSHOT — you owe worse people now.", loseColor);
             SetLossButton();
@@ -516,7 +519,7 @@ namespace AccountDown.App
 
         private void OnLost()
         {
-            if (sfx != null) sfx.Lose();  // Lost fires for overshoot too — sound it once, here.
+            if (sfx != null) { sfx.Lose(); sfx.DoorKick(); }  // Lost fires for overshoot too. Door = the raid.
             // Overshoot already set a richer message; only fill the turn-exhaustion case.
             if (statusText != null && string.IsNullOrEmpty(statusText.text))
                 SetStatus("Time's up. The account is still hot.", loseColor);

@@ -13,8 +13,8 @@ namespace AccountDown.App
         [Range(0f, 1f)]
         [SerializeField] private float volume = 0.7f;
 
-        [Header("Clips")]
-        [SerializeField] private AudioClip cardPlay;
+        [Header("Clips — UI (Kenney CC0)")]
+        [SerializeField] private AudioClip cardPlay;   // set to the stamp SFX: playing a card = stamping the file
         [SerializeField] private AudioClip discard;
         [SerializeField] private AudioClip interest;
         [SerializeField] private AudioClip steer;
@@ -22,6 +22,16 @@ namespace AccountDown.App
         [SerializeField] private AudioClip win;
         [SerializeField] private AudioClip lose;
         [SerializeField] private AudioClip tick;
+
+        [Header("Clips — diegetic (drop CC0 files in)")]
+        [Tooltip("Snake hiss — the boss surfaces when you overshoot.")]
+        [SerializeField] private AudioClip snakeHiss;
+        [Tooltip("Door kicked in — the detective's raid on a loss.")]
+        [SerializeField] private AudioClip doorKick;
+        [Tooltip("Siren — police at the run-clear ending.")]
+        [SerializeField] private AudioClip siren;
+        [Tooltip("Frog croak — the boss, relaxed, at a successful ending.")]
+        [SerializeField] private AudioClip frogCroak;
 
         private void Awake()
         {
@@ -36,6 +46,10 @@ namespace AccountDown.App
         public void Win()      => Play(win);
         public void Lose()     => Play(lose);
         public void Tick()     => Play(tick);
+        public void SnakeHiss() => Play(snakeHiss);
+        public void DoorKick()  => Play(doorKick);
+        public void Siren()     => Play(siren);
+        public void FrogCroak() => Play(frogCroak);
 
         private void Play(AudioClip clip)
         {
