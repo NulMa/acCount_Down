@@ -67,6 +67,15 @@ namespace AccountDown.App
         [SerializeField] private TMP_Text deckAggText;       // remaining cards > threshold
         [SerializeField] private TMP_Text deckThresholdText;
 
+        [Header("Cast (art slots — drop sprites in the scene)")]
+        [Tooltip("Top band: the detective. Swapped per account as the heat rises.")]
+        [SerializeField] private Image detectiveImage;
+        [Tooltip("One sprite per account, angriest last. Shorter arrays clamp.")]
+        [SerializeField] private Sprite[] detectiveStages;
+        [Tooltip("Bottom band: the player (frog) and the boss (snake).")]
+        [SerializeField] private Image frogImage;
+        [SerializeField] private Image snakeImage;
+
         [Header("Audio")]
         [SerializeField] private BoardSfx sfx;
 
@@ -190,6 +199,7 @@ namespace AccountDown.App
             ClearTransientUI();
             SetButton(ButtonAction.RestartAccount);
             UpdateProgress();
+            RefreshCast();
             RefreshAll();
         }
 
@@ -267,6 +277,42 @@ namespace AccountDown.App
                 _session.PlayCard(handIndex, _steer);
             }
             RefreshAll();
+        }
+
+        /// <summary>
+        /// Hovering a card answers "what happens if I play this" in place. The game is
+        /// perfect-information by design, so making the player do the arithmetic — and
+        /// the interest — in their head was the wrong kind of difficulty.
+        /// </summary>
+        private void OnCardHover(int handIndex, bool entering)
+        {
+            if (cardSlots == null || handIndex < 0 || handIndex >= cardSlots.Length) return;
+            CardButtonView slot = cardSlots[handIndex];
+            if (slot == null) return;
+
+            if (!entering || _session.IsOver || _discardMode)
+            {
+                slot.HidePreview();
+                return;
+            }
+
+            PlayPreview p = _session.PreviewPlay(handIndex);
+            switch (p.Outcome)
+            {
+                case PlayOutcome.Win:
+                    slot.ShowPreview($"{p.Balance}  CLEAR", winColor);
+                    break;
+                case PlayOutcome.Overshoot:
+                    slot.ShowPreview($"{p.Balance}  BUST", loseColor);
+                    break;
+                case PlayOutcome.OutOfTurns:
+                    slot.ShowPreview($"{p.Balance}  NO TURNS", loseColor);
+                    break;
+                default:
+                    slot.ShowPreview(p.Interest > 0 ? $"{p.Balance}  (+{p.Interest})" : $"{p.Balance}",
+                                     balanceNormal);
+                    break;
+            }
         }
 
         // ---- Art-event hooks → juice ----
@@ -509,6 +555,19 @@ namespace AccountDown.App
                 : string.Empty;
         }
 
+        /// <summary>
+        /// Advance the detective's mood with the run. Silently no-ops until sprites
+        /// are assigned, so the board works before the art exists.
+        /// </summary>
+        private void RefreshCast()
+        {
+            if (detectiveImage == null || detectiveStages == null || detectiveStages.Length == 0) return;
+
+            int idx = (useGeneratedRun && _run != null) ? _run.AccountIndex : 0;
+            idx = Mathf.Clamp(idx, 0, detectiveStages.Length - 1);
+            if (detectiveStages[idx] != null) detectiveImage.sprite = detectiveStages[idx];
+        }
+
         private void RefreshAll()
         {
             if (balanceText != null) balanceText.text = _session.Balance.ToString();
@@ -642,7 +701,7 @@ namespace AccountDown.App
                     var rt = (RectTransform)cardSlots[i].transform;
                     rt.anchoredPosition = new Vector2((i - (shown - 1) * 0.5f) * cardSpacing,
                                                       rt.anchoredPosition.y);
-                    cardSlots[i].Bind(i, hand[i], OnCardClicked, interactable);
+                    cardSlots[i].Bind(i, hand[i], OnCardClicked, OnCardHover, interactable);
                 }
                 else
                 {

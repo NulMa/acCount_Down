@@ -149,6 +149,33 @@ namespace AccountDown.Core
             return c;
         }
 
+        /// <summary>
+        /// Resolve what playing the hand card at <paramref name="handIndex"/> would do,
+        /// without mutating anything. Mirrors the order in <see cref="PlayCard(int,DrawMode,bool)"/>:
+        /// auto-deduct, then the landing check, and only then interest — so a winning
+        /// card never shows interest it would not actually pay.
+        /// </summary>
+        public PlayPreview PreviewPlay(int handIndex)
+        {
+            if (Status != GameStatus.Playing || handIndex < 0 || handIndex >= _hand.Count)
+                return new PlayPreview(PlayOutcome.Continue, Balance, 0);
+
+            int after = Balance - _hand[handIndex].Value;
+            if (TurnsLeft == 1 && _mods.LastTurnAutoDeduct > 0)
+                after -= _mods.LastTurnAutoDeduct;
+
+            if (after >= _mods.WinLow && after <= _mods.WinHigh)
+                return new PlayPreview(PlayOutcome.Win, after, 0);
+            if (after < _mods.WinLow)
+                return new PlayPreview(PlayOutcome.Overshoot, after, 0);
+
+            int interest = (int)Math.Ceiling(after * _config.InterestRate * _mods.InterestRateMul);
+            if (interest < 0) interest = 0;
+
+            PlayOutcome outcome = TurnsLeft - 1 <= 0 ? PlayOutcome.OutOfTurns : PlayOutcome.Continue;
+            return new PlayPreview(outcome, after + interest, interest);
+        }
+
         /// <summary>Play the card at <paramref name="handIndex"/> (draw steer defaults to Random).</summary>
         public bool PlayCard(int handIndex) => PlayCard(handIndex, DrawMode.Random, false);
 
