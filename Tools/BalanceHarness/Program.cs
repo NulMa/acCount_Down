@@ -59,6 +59,30 @@ namespace BalanceHarness
 
             Console.WriteLine();
             SampleLines();
+            Console.WriteLine();
+            CheckTutorial();
+        }
+
+        /// <summary>
+        /// The tutorial account is hand-authored, so it never goes through the
+        /// generator's solver gate. Verify it here instead: it must be winnable, and
+        /// forgiving enough that a first-timer cannot dead-end while being taught.
+        /// Keep in sync with GameBoardView.TutorialAccount().
+        /// </summary>
+        private static void CheckTutorial()
+        {
+            var cfg = new AccountConfig(25, 0.0, 6, 3, new[] { 10, 4, 6, 3, 7, 5, 2 }, false);
+
+            bool solvable = AccountSolver.TrySolve(cfg, out List<int> line);
+            (int ok, int total) = OpeningForgiveness(cfg);
+
+            Console.WriteLine("tutorial account: bal {0} turns {1} hand {2}",
+                cfg.InitialBalance, cfg.Turns, cfg.HandSize);
+            Console.WriteLine("  solvable  : {0}  (line: {1}, {2} cards)",
+                solvable, string.Join(" ", line), line.Count);
+            Console.WriteLine("  forgiving : {0}/{1} opening plays still win", ok, total);
+            if (!solvable || ok < total)
+                Console.WriteLine("  WARNING: a first-timer can dead-end here.");
         }
 
         /// <summary>

@@ -67,6 +67,17 @@ namespace AccountDown.App
         [SerializeField] private TMP_Text deckAggText;       // remaining cards > threshold
         [SerializeField] private TMP_Text deckThresholdText;
 
+        [Header("Menu / tutorial")]
+        [SerializeField] private GameObject menuPanel;
+        [SerializeField] private Button playButton;
+        [SerializeField] private Button tutorialButton;
+        [Tooltip("Board-side button that returns to the menu.")]
+        [SerializeField] private Button menuButton;
+        [Tooltip("Nudge shown on the menu until the player has started a run once.")]
+        [SerializeField] private GameObject firstTimeHint;
+        [Tooltip("Coaching line shown only during the tutorial account.")]
+        [SerializeField] private TMP_Text tutorialText;
+
         [Header("Cast (art slots — drop sprites in the scene)")]
         [Tooltip("Top band: the detective. Swapped per account as the heat rises.")]
         [SerializeField] private Image detectiveImage;
@@ -93,9 +104,31 @@ namespace AccountDown.App
         [SerializeField] private Color steerActive = new Color(1f, 0.85f, 0.4f);
         [SerializeField] private Color steerInactive = new Color(0.16f, 0.19f, 0.26f);
 
-        private enum ButtonAction { RestartAccount, NextAccount, NewRun }
+        private enum ButtonAction { RestartAccount, NextAccount, NewRun, BackToMenu }
 
         private static readonly DrawMode[] SteerOrder = { DrawMode.Defensive, DrawMode.Random, DrawMode.Aggressive };
+
+        /// <summary>Set once the player has started anything; drives the first-time nudge.</summary>
+        private const string PlayedBeforeKey = "acd.playedBefore";
+
+        /// <summary>
+        /// Hand-authored tutorial account: interest off, an obvious line (10+4+6+5=25)
+        /// and spare turns, so a first-timer cannot lose while learning the verbs.
+        /// Four cards, not three — one lesson lands per card played, and a shorter
+        /// account would end before the discard lesson could be read.
+        /// ShuffleDeck=false keeps the draw order predictable for the coaching text.
+        /// </summary>
+        private static AccountConfig TutorialAccount()
+            => new AccountConfig(25, 0.0, 6, 3, new[] { 10, 4, 6, 3, 7, 5, 2 }, false);
+
+        /// <summary>One line per card played — the verbs, in the order they matter.</summary>
+        private static readonly string[] TutorialSteps =
+        {
+            "Spend cards to empty the account. Land on EXACTLY 0 — under is a loss too.",
+            "Every card you play draws a replacement. Watch the DECK strip: it shows what is left.",
+            "STEER picks which half of the deck you draw from. DEF is the low cards, AGG the high ones.",
+            "Stuck with the wrong number? DISCARD swaps a card. Free, twice per account.",
+        };
 
         private GameSession _session;
         private RunManager _run;
@@ -105,6 +138,8 @@ namespace AccountDown.App
         private EventDefinition _currentEvent;
         private DrawMode _steer = DrawMode.Random;
         private bool _discardMode;
+        private bool _tutorial;
+        private int _tutorialStep;
 
         private void Awake()
         {
@@ -154,7 +189,73 @@ namespace AccountDown.App
             if (discardButton != null)
                 discardButton.onClick.AddListener(ToggleDiscard);
 
+            if (playButton != null) playButton.onClick.AddListener(StartRunFromMenu);
+            if (tutorialButton != null) tutorialButton.onClick.AddListener(StartTutorialFromMenu);
+            if (menuButton != null) menuButton.onClick.AddListener(ShowMenu);
+
+            ShowMenu();
+        }
+
+        // ---- Menu ----
+
+        private void ShowMenu()
+        {
+            if (sfx != null) sfx.UiClick();
+
+            // No menu wired (older scene) — fall back to launching straight into a run.
+            if (menuPanel == null)
+            {
+                BeginRun();
+                return;
+            }
+
+            menuPanel.SetActive(true);
+            menuPanel.transform.SetAsLastSibling();   // draw over the board, not under it
+            if (itemOfferPanel != null) itemOfferPanel.SetActive(false);
+            if (eventPanel != null) eventPanel.SetActive(false);
+            if (tutorialText != null) tutorialText.gameObject.SetActive(false);
+            if (menuButton != null) menuButton.gameObject.SetActive(false);
+            if (firstTimeHint != null)
+                firstTimeHint.SetActive(PlayerPrefs.GetInt(PlayedBeforeKey, 0) == 0);
+        }
+
+        private void HideMenu()
+        {
+            if (menuPanel != null) menuPanel.SetActive(false);
+            if (menuButton != null) menuButton.gameObject.SetActive(true);
+            PlayerPrefs.SetInt(PlayedBeforeKey, 1);
+            PlayerPrefs.Save();
+        }
+
+        private void StartRunFromMenu()
+        {
+            if (sfx != null) sfx.UiClick();
+            HideMenu();
+            _tutorial = false;
             BeginRun();
+        }
+
+        private void StartTutorialFromMenu()
+        {
+            if (sfx != null) sfx.UiClick();
+            HideMenu();
+            _tutorial = true;
+            _tutorialStep = 0;
+            _run = null;
+            BindSession(TutorialAccount());
+        }
+
+        private void RefreshTutorialText()
+        {
+            if (tutorialText == null) return;
+            if (!_tutorial)
+            {
+                tutorialText.gameObject.SetActive(false);
+                return;
+            }
+            tutorialText.gameObject.SetActive(true);
+            int i = Mathf.Clamp(_tutorialStep, 0, TutorialSteps.Length - 1);
+            tutorialText.text = TutorialSteps[i];
         }
 
         // ---- Run / account lifecycle ----
@@ -176,6 +277,7 @@ namespace AccountDown.App
 
         private AccountConfig ResolveConfig()
         {
+            if (_tutorial) return TutorialAccount();
             if (useGeneratedRun && _run != null)
             {
                 AccountConfig generated = _run.CurrentAccount();
@@ -200,6 +302,7 @@ namespace AccountDown.App
             SetButton(ButtonAction.RestartAccount);
             UpdateProgress();
             RefreshCast();
+            RefreshTutorialText();
             RefreshAll();
         }
 
@@ -234,6 +337,7 @@ namespace AccountDown.App
             {
                 case ButtonAction.NextAccount: contextButtonLabel.text = "Next Account →"; break;
                 case ButtonAction.NewRun: contextButtonLabel.text = "New Run"; break;
+                case ButtonAction.BackToMenu: contextButtonLabel.text = "Menu"; break;
                 default: contextButtonLabel.text = "Restart"; break;
             }
         }
@@ -250,6 +354,10 @@ namespace AccountDown.App
                 case ButtonAction.NewRun:
                     if (_run != null) _run.RestartRun(Random.Range(1, int.MaxValue));
                     LoadCurrentAccount();
+                    break;
+                case ButtonAction.BackToMenu:
+                    _tutorial = false;
+                    ShowMenu();
                     break;
                 default:
                     _session.Reset();
@@ -320,6 +428,11 @@ namespace AccountDown.App
         private void OnCardSpent(CardSpentInfo info)
         {
             if (sfx != null) sfx.CardPlay();
+            if (_tutorial)
+            {
+                _tutorialStep++;      // one lesson per card played
+                RefreshTutorialText();
+            }
             if (balanceText != null)
             {
                 balanceText.transform.DOKill();
@@ -372,6 +485,14 @@ namespace AccountDown.App
                 balanceText.transform.DOPunchScale(Vector3.one * 0.5f, 0.55f, 8, 0.6f);  // "0!" burst
             }
 
+            if (_tutorial)
+            {
+                if (tutorialText != null) tutorialText.gameObject.SetActive(false);
+                SetStatus("That is the whole game. The real accounts bite back.", winColor);
+                SetButton(ButtonAction.BackToMenu);
+                return;
+            }
+
             if (useGeneratedRun && _run != null)
             {
                 bool wasLastAccount = _run.AccountNumber >= _run.AccountsPerRun;
@@ -421,6 +542,8 @@ namespace AccountDown.App
 
         private void SetLossButton()
         {
+            // Losing the tutorial should not start a real run — just let them retry it.
+            if (_tutorial) { SetButton(ButtonAction.RestartAccount); return; }
             SetButton(useGeneratedRun && _run != null ? ButtonAction.NewRun : ButtonAction.RestartAccount);
         }
 
@@ -550,6 +673,7 @@ namespace AccountDown.App
         private void UpdateProgress()
         {
             if (progressText == null) return;
+            if (_tutorial) { progressText.text = "TUTORIAL"; return; }
             progressText.text = (useGeneratedRun && _run != null)
                 ? $"ACCOUNT {_run.AccountNumber}/{_run.AccountsPerRun}"
                 : string.Empty;
