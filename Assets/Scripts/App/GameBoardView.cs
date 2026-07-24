@@ -87,14 +87,14 @@ namespace AccountDown.App
         [SerializeField] private Color[] detectiveTints;
         [Tooltip("Stage: the boss (snake). The frog is the player — shown as first-person hands, not on stage.")]
         [SerializeField] private Image snakeImage;
-        [Tooltip("First-person frog hands resting on the desk, bottom corners.")]
+        [Tooltip("First-person frog left hand resting on the desk (bottom-left). The right hand is the pointer, see PointerHand.")]
         [SerializeField] private Image leftHandImage;
-        [SerializeField] private Image rightHandImage;
         [Tooltip("Applied to any cast slot that has a sprite. Slots start as faint grey placeholders, and that grey would multiply into the art and wash it out.")]
         [SerializeField] private Color castTint = new Color(0.16f, 0.14f, 0.12f, 1f);
 
         [Header("Audio")]
         [SerializeField] private BoardSfx sfx;
+        [SerializeField] private MusicPlayer music;
 
         [Header("Layout")]
         [Tooltip("Horizontal gap between hand slots; the hand re-centres as it shrinks.")]
@@ -253,6 +253,7 @@ namespace AccountDown.App
         private void BeginIntermission(bool advanceAfter)
         {
             _intermissionAdvance = advanceAfter;
+            if (music != null) music.PlayIntermission();
             if (advanceAfter && _run.BoundaryHasEvent) ShowEvent();
             else ShowItemOffer();
         }
@@ -288,6 +289,7 @@ namespace AccountDown.App
             ClearTransientUI();
             SetButton(ButtonAction.RestartAccount);
             UpdateProgress();
+            if (music != null) music.PlayAudit((useGeneratedRun && _run != null) ? _run.CurrentAudit : 0);
             RefreshCast();
             RefreshTutorialText();
             RefreshLoadout();
@@ -690,7 +692,6 @@ namespace AccountDown.App
 
             TintIfArt(snakeImage);
             TintIfArt(leftHandImage);
-            TintIfArt(rightHandImage);
         }
 
         /// <summary>
