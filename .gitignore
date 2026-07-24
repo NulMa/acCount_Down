@@ -17,6 +17,8 @@
 /[Aa]ssets/[Pp]lugins/[Ee]ditor/JetBrains*
 .consulo/
 *.csproj
+# ...but Tools/ holds hand-written projects, not Unity-generated ones.
+!Tools/**/*.csproj
 *.unityproj
 *.sln
 *.suo

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Difficulty probe.  Run it from this directory with: dotnet run
+
+    Core has no UnityEngine dependency (see CLAUDE.md), so it compiles and runs
+    outside the editor: thousands of generated accounts in seconds, no domain
+    reload, and Unity does not even have to be open.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>balance</AssemblyName>
+    <RootNamespace>BalanceHarness</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\Assets\Scripts\Core\*.cs" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+
+</Project>
