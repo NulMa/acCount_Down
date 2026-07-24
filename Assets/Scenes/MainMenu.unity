@@ -1454,9 +1454,10 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "font: neodgm \u2014 Eunbin Jeong/Dalgona (OFL)   \xB7   sfx: Kenney (CC0)  
-    \xB7   paper: ambientCG (CC0)   \xB7   music: Kevin MacLeod, incompetech.com
-    (CC-BY)\nGMTK Jam 2026 \u2014 no generative AI assets   \xB7   mouse only"
+  m_text: "font: neodgm \u2014 Eunbin Jeong/Dalgona (OFL)   \xB7   sfx: Kenney +
+    OpenGameArt (CC0)   \xB7   paper: ambientCG (CC0)   \xB7   music: Kevin MacLeod,
+    incompetech.com (CC-BY)\nGMTK Jam 2026 \u2014 no generative AI assets   \xB7  
+    mouse only"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
