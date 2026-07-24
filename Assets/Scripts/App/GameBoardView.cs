@@ -85,9 +85,11 @@ namespace AccountDown.App
         [SerializeField] private Sprite[] detectiveStages;
         [Tooltip("Optional: per-account tint. Draw the art white and the mood is just colour.")]
         [SerializeField] private Color[] detectiveTints;
-        [Tooltip("Stage: the player (frog) and the boss (snake).")]
-        [SerializeField] private Image frogImage;
+        [Tooltip("Stage: the boss (snake). The frog is the player — shown as first-person hands, not on stage.")]
         [SerializeField] private Image snakeImage;
+        [Tooltip("First-person frog hands resting on the desk, bottom corners.")]
+        [SerializeField] private Image leftHandImage;
+        [SerializeField] private Image rightHandImage;
         [Tooltip("Applied to any cast slot that has a sprite. Slots start as faint grey placeholders, and that grey would multiply into the art and wash it out.")]
         [SerializeField] private Color castTint = new Color(0.16f, 0.14f, 0.12f, 1f);
 
@@ -686,8 +688,9 @@ namespace AccountDown.App
                     TintIfArt(detectiveImage);
             }
 
-            TintIfArt(frogImage);
             TintIfArt(snakeImage);
+            TintIfArt(leftHandImage);
+            TintIfArt(rightHandImage);
         }
 
         /// <summary>
