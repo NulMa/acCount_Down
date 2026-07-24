@@ -11,13 +11,20 @@
 ## Tagline (한 줄, itch "short description")
 > Burn a dirty account down to **exactly zero** before the countdown gets there first.
 
+## 배포 형태 (2026-07-24 확정)
+**WebGL 브라우저 빌드 = 메인.** `Build/WebGL` (16.7MB, gzip + decompression fallback).
+itch 업로드 시 **"This file will be played in the browser" 체크**, 뷰포트 1280x720.
+Windows 스탠드얼론(`Build/Windows`, 104MB)은 **다운로드 옵션으로 병행 업로드**.
+
 ## Cover / 스크린샷 계획
-- **Cover (630x500)**: 보드 전체 — BALANCE 크게, TURNS LEFT 빨강, 덱뷰 스트립까지 보이는 컷.
-- Screenshot 1: 일반 플레이 (잔액 + 핸드 + STEER)
-- Screenshot 2: 아이템 오퍼 패널 (PICK A CORE, 카드 3장)
-- Screenshot 3: 이벤트 노드 2지선다
-- Screenshot 4: 승리 순간 (초록 0)
+- **Cover (630x500)**: 보드 전체 — BALANCE 크게, TURNS LEFT, 덱뷰 스트립까지 보이는 컷.
+- Screenshot 1: 일반 플레이 (잔액 + 핸드 + STEER + 덱뷰)
+- Screenshot 2: **카드 호버 미리보기**가 보이는 컷 (완전정보 어필)
+- Screenshot 3: 아이템 오퍼 패널 (PICK A CORE, 카드 3장)
+- Screenshot 4: 이벤트 노드 2지선다
 > 전부 실제 게임 화면. 편집은 크롭/리사이즈만.
+> ⚠️ 상단 무대의 캐릭터 슬롯이 비어 있으면 스샷에 회색 박스가 찍힌다.
+> **아트를 넣은 뒤에 스샷을 찍을 것.**
 
 ---
 
@@ -56,10 +63,15 @@ choice** that bends them against you.
 
 ## How to play (짧게, 페이지 하단)
 - **Click a card** to spend it. Your balance drops by that amount.
+- **Hover a card** to see exactly where it lands you — interest included.
+  No mental arithmetic required.
 - **STEER — DEF / RND / AGG** picks which half of the remaining deck you
   draw from next. It's a toggle; it stays where you put it.
 - **Discard** arms a swap — then click the card you want gone.
 - Hit **exactly 0** before **TURNS LEFT** hits 0. Going below 0 loses too.
+
+There's a one-minute tutorial on the title screen, and it's offered the
+first time you press START. You can turn the offer back on in Settings.
 
 **Controls:** mouse only.
 
@@ -81,8 +93,14 @@ you only win if they arrive together.
 ---
 
 ## 업로드 체크
-- [ ] zip에 `acCountDown.exe` + `acCountDown_Data/` + `UnityPlayer.dll` + `MonoBleedingEdge/` + `D3D12/` + dstorage dll
+- [ ] **"Kind of project" = HTML** (WebGL이 메인)
+- [ ] WebGL zip = `Build/WebGL` 폴더 **내용물**을 압축 (`index.html`이 zip 최상단에 있어야 함.
+      폴더째 압축하면 itch가 index.html을 못 찾는다)
+- [ ] 해당 파일에 **"This file will be played in the browser"** 체크
+- [ ] 뷰포트 **1280x720**, fullscreen 버튼 허용
+- [ ] Windows zip 병행 업로드: `acCountDown.exe` + `acCountDown_Data/` + `UnityPlayer.dll`
+      + `MonoBleedingEdge/` + `D3D12/` + dstorage dll
 - [ ] **`*_BurstDebugInformation_DoNotShip` 폴더는 zip에서 제외**
-- [ ] "Kind of project" = Downloadable (WebGL 모듈 설치 시 HTML로 변경)
-- [ ] Platform = Windows 체크
+- [ ] Platform = Windows 체크 (다운로드 파일 쪽)
+- [ ] **브라우저에서 실제 플레이 테스트** — 로딩, 사운드, 씬 전환(메뉴→게임), 폰트
 - [ ] 마감 전날 밤 업로드

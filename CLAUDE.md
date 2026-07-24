@@ -16,7 +16,9 @@ Design docs: `Docs/기획서.md` (design), `Docs/기술스택.md` (libraries + a
 - Must run on Windows, keyboard/mouse, ≤ 1GB.
 
 ## Absolute rules
-- **Never hand-edit Unity-serialized assets**: `.unity .prefab .meta .anim .controller .mat`. A PreToolUse hook blocks this. Scenes/prefabs/wiring/art are **HUMAN work in the Editor, done serially**. If a change needs editor wiring, describe the steps for the human and stop.
+- **Never hand-edit Unity-serialized assets**: `.unity .prefab .meta .anim .controller .mat`. A PreToolUse hook blocks this, and it still stands — these files are not text to be patched.
+- **Scenes ARE built by Claude**, through the Unity MCP `Unity_RunCommand` (arbitrary C# against the editor API). That goes through Unity's own serialization, so it does not conflict with the rule above. Approved by the user 2026-07-23; the older "scenes are human work" rule is retired.
+- **Art stays human**: sprites and audio are drawn/sourced by the user. Claude wires the slots (e.g. `StageTop`'s Frog/Snake/Detective `Image`s) so assets drop straight in.
 - **Agents parallelize on pure C# only**, separated by asmdef. Keep game logic (`Core`) decoupled from `UnityEngine` where reasonable so it's testable and parallel-safe.
 - No new packages/dependencies without explicit approval. Multiplayer packages (netcode/relay/lobby) are intentionally excluded — single-player only.
 
