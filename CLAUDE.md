@@ -34,8 +34,13 @@ Design docs: `Docs/기획서.md` (design), `Docs/기술스택.md` (libraries + a
 - Agents: `planner` (read-only architect), `implementer` (C# edits), `reviewer` (read-only diff review).
 - Safety hook: `.claude/hooks/block-unity-assets.ps1`.
 
-## Adopted libraries
-DOTween Pro (owned), UniTask, UnityHFSM (only if turn states get complex — else plain enum+switch), IngameDebugConsole, JSAM. Details/rationale in `Docs/기술스택.md`.
+## Libraries actually installed
+**DOTween Pro** (in Assets, not UPM) + Unity Input System + TextMesh Pro. That is all.
+
+UniTask, UnityHFSM, IngameDebugConsole, JSAM and SaintsField were *considered and never
+installed* — they are not in `Packages/manifest.json`, so referencing them breaks the build.
+Audio goes through `BoardSfx` (a thin AudioSource wrapper), not JSAM. Don't add packages
+before the jam deadline. Rationale in `Docs/기술스택.md`.
 
 ## Commands
 - Open in Unity Hub with editor `6000.5.4f1`. No CLI build/test wired yet (jam scope).
