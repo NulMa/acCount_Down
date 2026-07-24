@@ -1238,6 +1238,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1712349728}
+  - {fileID: 499145506}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &96848070
@@ -1254,7 +1255,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AccountDown.App.BoardSfx
   source: {fileID: 96848071}
   volume: 0.7
-  cardPlay: {fileID: 8300000, guid: 71d8690dacada9e40a8bfbc94a2a2801, type: 3}
+  cardPlay: {fileID: 8300000, guid: 39c534775445e5945b30e65764868fd2, type: 3}
   discard: {fileID: 8300000, guid: a356eb74ce40bef458713ceb70508a63, type: 3}
   interest: {fileID: 8300000, guid: 682e7ef7ea1b77b47ab194ad1f84fac6, type: 3}
   steer: {fileID: 8300000, guid: bbdd8253c0a756943a10ccbdb6f00cef, type: 3}
@@ -1262,6 +1263,12 @@ MonoBehaviour:
   win: {fileID: 8300000, guid: da99ad05a0ebf614fba92597d3992992, type: 3}
   lose: {fileID: 8300000, guid: dbf0a9aef1cb3944dae82cb2c16ffb3c, type: 3}
   tick: {fileID: 8300000, guid: 6308c6bfacb9a944eb3ad646f273bc73, type: 3}
+  snakeHiss: {fileID: 8300000, guid: 9e2846506a4ba504daf9f436586654c7, type: 3}
+  doorKick: {fileID: 8300000, guid: c06793c577a3c1f48b58c7fe45ff4745, type: 3}
+  siren: {fileID: 8300000, guid: 9a4e0accd5c06cb4dbc896d90d159f71, type: 3}
+  frogCroak: {fileID: 8300000, guid: 8b8fb77b464eba744872ca360f057f6b, type: 3}
+  frogLose: {fileID: 8300000, guid: 09dc659f398f2df409aa4fe6f827a17a, type: 3}
+  dogBark: {fileID: 8300000, guid: 2cb443ffb63599e408de8bd712fb1a5c, type: 3}
 --- !u!82 &96848071
 AudioSource:
   m_ObjectHideFlags: 0
@@ -3317,9 +3324,9 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "font: neodgm \u2014 Eunbin Jeong/Dalgona (OFL)   \xB7   sfx: Kenney (CC0)  
-    \xB7   paper: ambientCG (CC0)   \xB7   music: Kevin MacLeod, incompetech.com
-    (CC-BY)   \xB7   GMTK Jam 2026 \u2014 no generative AI assets"
+  m_text: "font: neodgm \u2014 Eunbin Jeong/Dalgona (OFL)   \xB7   sfx: Kenney +
+    Pixabay (CC0)   \xB7   paper: ambientCG (CC0)   \xB7   music: Kevin MacLeod,
+    incompetech.com (CC-BY)   \xB7   GMTK Jam 2026 \u2014 no generative AI assets"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -3399,6 +3406,135 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 474056278}
   m_CullTransparentMesh: 1
+--- !u!1 &499145505
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 499145506}
+  - component: {fileID: 499145507}
+  m_Layer: 0
+  m_Name: Ambience
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &499145506
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 499145505}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 96848069}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!82 &499145507
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 499145505}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 6fe5968d67b70d449b0550eccb0024fd, type: 3}
+  m_PlayOnAwake: 1
+  m_Volume: 0.25
+  m_Pitch: 1
+  Loop: 1
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &512381500
 GameObject:
   m_ObjectHideFlags: 0

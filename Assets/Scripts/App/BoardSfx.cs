@@ -32,6 +32,10 @@ namespace AccountDown.App
         [SerializeField] private AudioClip siren;
         [Tooltip("Frog croak — the boss, relaxed, at a successful ending.")]
         [SerializeField] private AudioClip frogCroak;
+        [Tooltip("Frog cry — the boss going down on a loss / overshoot.")]
+        [SerializeField] private AudioClip frogLose;
+        [Tooltip("Dog bark — the detective arriving on a loss.")]
+        [SerializeField] private AudioClip dogBark;
 
         private void Awake()
         {
@@ -50,6 +54,8 @@ namespace AccountDown.App
         public void DoorKick()  => Play(doorKick);
         public void Siren()     => Play(siren);
         public void FrogCroak() => Play(frogCroak);
+        public void FrogLose()  => Play(frogLose);
+        public void DogBark()   => Play(dogBark);
 
         private void Play(AudioClip clip)
         {

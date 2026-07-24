@@ -511,7 +511,7 @@ namespace AccountDown.App
 
         private void OnOvershoot()
         {
-            if (sfx != null) sfx.SnakeHiss();   // the boss surfaces
+            if (sfx != null) { sfx.SnakeHiss(); sfx.FrogLose(); }   // boss surfaces, frog goes down
             if (balanceText != null) balanceText.color = loseColor;
             SetStatus("OVERSHOT — you owe worse people now.", loseColor);
             SetLossButton();
@@ -519,7 +519,7 @@ namespace AccountDown.App
 
         private void OnLost()
         {
-            if (sfx != null) { sfx.Lose(); sfx.DoorKick(); }  // Lost fires for overshoot too. Door = the raid.
+            if (sfx != null) { sfx.Lose(); sfx.DoorKick(); sfx.DogBark(); }  // the raid: door + detective
             // Overshoot already set a richer message; only fill the turn-exhaustion case.
             if (statusText != null && string.IsNullOrEmpty(statusText.text))
                 SetStatus("Time's up. The account is still hot.", loseColor);
