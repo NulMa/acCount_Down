@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using AccountDown.Core;
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using DG.Tweening;
 
@@ -68,13 +69,9 @@ namespace AccountDown.App
         [SerializeField] private TMP_Text deckThresholdText;
 
         [Header("Menu / tutorial")]
-        [SerializeField] private GameObject menuPanel;
-        [SerializeField] private Button playButton;
-        [SerializeField] private Button tutorialButton;
-        [Tooltip("Board-side button that returns to the menu.")]
+        [Tooltip("Board-side button that returns to the title scene.")]
         [SerializeField] private Button menuButton;
-        [Tooltip("Nudge shown on the menu until the player has started a run once.")]
-        [SerializeField] private GameObject firstTimeHint;
+        [SerializeField] private string mainMenuSceneName = "MainMenu";
         [Tooltip("Coaching line shown only during the tutorial account.")]
         [SerializeField] private TMP_Text tutorialText;
 
@@ -107,9 +104,6 @@ namespace AccountDown.App
         private enum ButtonAction { RestartAccount, NextAccount, NewRun, BackToMenu }
 
         private static readonly DrawMode[] SteerOrder = { DrawMode.Defensive, DrawMode.Random, DrawMode.Aggressive };
-
-        /// <summary>Set once the player has started anything; drives the first-time nudge.</summary>
-        private const string PlayedBeforeKey = "acd.playedBefore";
 
         /// <summary>
         /// Hand-authored tutorial account: interest off, an obvious line (10+4+6+5=25)
@@ -189,56 +183,26 @@ namespace AccountDown.App
             if (discardButton != null)
                 discardButton.onClick.AddListener(ToggleDiscard);
 
-            if (playButton != null) playButton.onClick.AddListener(StartRunFromMenu);
-            if (tutorialButton != null) tutorialButton.onClick.AddListener(StartTutorialFromMenu);
-            if (menuButton != null) menuButton.onClick.AddListener(ShowMenu);
+            if (menuButton != null) menuButton.onClick.AddListener(BackToMainMenu);
 
-            ShowMenu();
-        }
-
-        // ---- Menu ----
-
-        private void ShowMenu()
-        {
-            if (sfx != null) sfx.UiClick();
-
-            // No menu wired (older scene) — fall back to launching straight into a run.
-            if (menuPanel == null)
+            // The title scene decides how we start; the board just obeys.
+            if (PlayerPrefs.GetInt(MainMenuView.StartModeKey, MainMenuView.ModeRun) == MainMenuView.ModeTutorial)
+                StartTutorial();
+            else
             {
+                _tutorial = false;
                 BeginRun();
-                return;
             }
-
-            menuPanel.SetActive(true);
-            menuPanel.transform.SetAsLastSibling();   // draw over the board, not under it
-            if (itemOfferPanel != null) itemOfferPanel.SetActive(false);
-            if (eventPanel != null) eventPanel.SetActive(false);
-            if (tutorialText != null) tutorialText.gameObject.SetActive(false);
-            if (menuButton != null) menuButton.gameObject.SetActive(false);
-            if (firstTimeHint != null)
-                firstTimeHint.SetActive(PlayerPrefs.GetInt(PlayedBeforeKey, 0) == 0);
         }
 
-        private void HideMenu()
-        {
-            if (menuPanel != null) menuPanel.SetActive(false);
-            if (menuButton != null) menuButton.gameObject.SetActive(true);
-            PlayerPrefs.SetInt(PlayedBeforeKey, 1);
-            PlayerPrefs.Save();
-        }
-
-        private void StartRunFromMenu()
+        private void BackToMainMenu()
         {
             if (sfx != null) sfx.UiClick();
-            HideMenu();
-            _tutorial = false;
-            BeginRun();
+            SceneManager.LoadScene(mainMenuSceneName);
         }
 
-        private void StartTutorialFromMenu()
+        private void StartTutorial()
         {
-            if (sfx != null) sfx.UiClick();
-            HideMenu();
             _tutorial = true;
             _tutorialStep = 0;
             _run = null;
@@ -356,8 +320,7 @@ namespace AccountDown.App
                     LoadCurrentAccount();
                     break;
                 case ButtonAction.BackToMenu:
-                    _tutorial = false;
-                    ShowMenu();
+                    BackToMainMenu();
                     break;
                 default:
                     _session.Reset();
