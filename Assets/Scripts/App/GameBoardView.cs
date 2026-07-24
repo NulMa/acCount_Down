@@ -75,13 +75,17 @@ namespace AccountDown.App
         [SerializeField] private TMP_Text tutorialText;
 
         [Header("Cast (art slots — drop sprites in the scene)")]
-        [Tooltip("Top band: the detective. Swapped per account as the heat rises.")]
+        [Tooltip("Stage: the detective. Gets angrier per account.")]
         [SerializeField] private Image detectiveImage;
-        [Tooltip("One sprite per account, angriest last. Shorter arrays clamp.")]
+        [Tooltip("Optional: one sprite per account, angriest last. Shorter arrays clamp.")]
         [SerializeField] private Sprite[] detectiveStages;
-        [Tooltip("Bottom band: the player (frog) and the boss (snake).")]
+        [Tooltip("Optional: per-account tint. Draw the art white and the mood is just colour.")]
+        [SerializeField] private Color[] detectiveTints;
+        [Tooltip("Stage: the player (frog) and the boss (snake).")]
         [SerializeField] private Image frogImage;
         [SerializeField] private Image snakeImage;
+        [Tooltip("Applied to any cast slot that has a sprite. Slots start as faint grey placeholders, and that grey would multiply into the art and wash it out.")]
+        [SerializeField] private Color castTint = new Color(0.16f, 0.14f, 0.12f, 1f);
 
         [Header("Audio")]
         [SerializeField] private BoardSfx sfx;
@@ -645,11 +649,34 @@ namespace AccountDown.App
         /// </summary>
         private void RefreshCast()
         {
-            if (detectiveImage == null || detectiveStages == null || detectiveStages.Length == 0) return;
+            int account = (useGeneratedRun && _run != null) ? _run.AccountIndex : 0;
 
-            int idx = (useGeneratedRun && _run != null) ? _run.AccountIndex : 0;
-            idx = Mathf.Clamp(idx, 0, detectiveStages.Length - 1);
-            if (detectiveStages[idx] != null) detectiveImage.sprite = detectiveStages[idx];
+            if (detectiveImage != null)
+            {
+                if (detectiveStages != null && detectiveStages.Length > 0)
+                {
+                    Sprite s = detectiveStages[Mathf.Clamp(account, 0, detectiveStages.Length - 1)];
+                    if (s != null) detectiveImage.sprite = s;
+                }
+                // Mono art drawn white: the mood can be pure tint, no extra sprites needed.
+                if (detectiveTints != null && detectiveTints.Length > 0)
+                    detectiveImage.color = detectiveTints[Mathf.Clamp(account, 0, detectiveTints.Length - 1)];
+                else
+                    TintIfArt(detectiveImage);
+            }
+
+            TintIfArt(frogImage);
+            TintIfArt(snakeImage);
+        }
+
+        /// <summary>
+        /// Slots ship as faint grey placeholders so the layout is visible before the
+        /// art exists. Image.color multiplies, so that grey would wash out any sprite
+        /// dropped in — swap to the real tint as soon as one is assigned.
+        /// </summary>
+        private void TintIfArt(Image slot)
+        {
+            if (slot != null && slot.sprite != null) slot.color = castTint;
         }
 
         private void RefreshAll()
