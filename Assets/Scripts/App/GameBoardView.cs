@@ -70,6 +70,9 @@ namespace AccountDown.App
         [Header("End popup (shown after the win/lose reveal)")]
         [SerializeField] private Button endMenuButton;
         [SerializeField] private Button endRetryButton;
+        [Tooltip("Popup headline. Win and loss share one popup, so the line is set per outcome.")]
+        [SerializeField] private TMP_Text endTitle;
+        [SerializeField] private TMP_Text endRetryLabel;
         [SerializeField] private TMP_Text discardLabel;
         [SerializeField] private TMP_Text deckDefText;       // remaining cards <= threshold
         [SerializeField] private TMP_Text deckAggText;       // remaining cards > threshold
@@ -141,8 +144,12 @@ namespace AccountDown.App
         [Header("Finale")]
         [Tooltip("Reveal played when the whole run is cleared (win): HUD fades, siren, snake out, frog, dog, victory voice.")]
         [SerializeField] private StagedReveal finaleReveal;
-        [Tooltip("Reveal played on a loss (overshoot / out of turns): same shape, defeat staging + voice.")]
+        [Tooltip("Full lose ending, only when the loss happens in the final audit: siren, snake, dog, defeat voice.")]
         [SerializeField] private StagedReveal loseReveal;
+        [Tooltip("HUD group faded for the bare mid-run fail (no full ending).")]
+        [SerializeField] private CanvasGroup hudGroup;
+        [Tooltip("The end popup, raised directly for a mid-run fail.")]
+        [SerializeField] private GameObject endPopup;
 
         private GameSession _session;
         private RunManager _run;
@@ -231,7 +238,10 @@ namespace AccountDown.App
         public void EndRetry()
         {
             if (sfx != null) sfx.UiClick();
-            PlayerPrefs.SetInt(MainMenuView.StartModeKey, MainMenuView.ModeRun);
+            // Failing the tutorial should retry the tutorial, not drop a new player
+            // straight into a real run.
+            PlayerPrefs.SetInt(MainMenuView.StartModeKey,
+                _tutorial ? MainMenuView.ModeTutorial : MainMenuView.ModeRun);
             PlayerPrefs.Save();
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
@@ -532,6 +542,7 @@ namespace AccountDown.App
                     // Run cleared: police arrive (siren) but the frog is relaxed (croak).
                     // If a finale reveal is wired, let it stage the siren/door/detective
                     // itself; otherwise fall back to the bare SFX.
+                    SetEndPopupCopy(true);
                     if (finaleReveal != null) finaleReveal.Play();
                     else if (sfx != null) { sfx.Siren(); sfx.FrogCroak(); }
                     SetStatus("ALL ACCOUNTS LAUNDERED. Run cleared.", winColor);
@@ -557,8 +568,7 @@ namespace AccountDown.App
 
         private void OnOvershoot()
         {
-            // Boss surfaces, frog goes down — the reveal stages this if wired.
-            if (loseReveal == null && sfx != null) { sfx.SnakeHiss(); sfx.FrogLose(); }
+            // Audio + staging are handled by OnLost (which fires right after).
             if (balanceText != null) balanceText.color = loseColor;
             SetStatus("OVERSHOT — you owe worse people now.", loseColor);
             SetLossButton();
@@ -566,14 +576,44 @@ namespace AccountDown.App
 
         private void OnLost()
         {
-            // The wired reveal stages the raid (siren/snake/frog/door/detective/voice);
-            // without it, fall back to the bare raid SFX.
-            if (loseReveal != null) loseReveal.Play();
-            else if (sfx != null) { sfx.Lose(); sfx.DoorKick(); sfx.DogBark(); }
+            // The full lose ending (siren + dog raid) only plays if you go down in the
+            // final audit; failing earlier just hisses and drops the fail popup.
+            bool finalAudit = useGeneratedRun && _run != null && _run.CurrentAudit >= 2;
+            SetEndPopupCopy(false);
+            if (finalAudit && loseReveal != null)
+            {
+                loseReveal.Play();
+            }
+            else
+            {
+                if (sfx != null) sfx.SnakeHiss();
+                if (hudGroup != null)
+                {
+                    // Deactivate on completion like StagedReveal does — a faded-but-live
+                    // HUD would still swallow clicks meant for the popup.
+                    hudGroup.DOKill();
+                    hudGroup.blocksRaycasts = false;
+                    hudGroup.DOFade(0f, 0.6f)
+                            .OnComplete(() => hudGroup.gameObject.SetActive(false));
+                }
+                if (endPopup != null) endPopup.SetActive(true);
+            }
             // Overshoot already set a richer message; only fill the turn-exhaustion case.
             if (statusText != null && string.IsNullOrEmpty(statusText.text))
                 SetStatus("Time's up. The account is still hot.", loseColor);
             SetLossButton();
+        }
+
+        /// <summary>
+        /// Win and loss share one end popup, so its headline and retry label are set
+        /// per outcome right before the reveal that raises it.
+        /// </summary>
+        private void SetEndPopupCopy(bool won)
+        {
+            if (endTitle != null)
+                endTitle.text = won ? "the books are clean." : "the books are closed.";
+            if (endRetryLabel != null)
+                endRetryLabel.text = won ? "NEW RUN" : "RETRY";
         }
 
         private void SetLossButton()

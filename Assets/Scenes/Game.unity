@@ -1399,6 +1399,8 @@ MonoBehaviour:
   pauseRestartButton: {fileID: 937659312}
   endMenuButton: {fileID: 121624960}
   endRetryButton: {fileID: 861643422}
+  endTitle: {fileID: 1763624009}
+  endRetryLabel: {fileID: 1244643335}
   discardLabel: {fileID: 41974183}
   deckDefText: {fileID: 1350487895}
   deckAggText: {fileID: 1873700679}
@@ -1425,6 +1427,8 @@ MonoBehaviour:
   steerInactive: {r: 0.902, g: 0.859, b: 0.749, a: 1}
   finaleReveal: {fileID: 240326132}
   loseReveal: {fileID: 1971522240}
+  hudGroup: {fileID: 456704471}
+  endPopup: {fileID: 2048608102}
 --- !u!4 &96848069
 Transform:
   m_ObjectHideFlags: 0
