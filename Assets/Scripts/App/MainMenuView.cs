@@ -38,10 +38,19 @@ namespace AccountDown.App
         [Header("Settings")]
         [SerializeField] private GameObject settingsPanel;
         [SerializeField] private Toggle askOnStartToggle;
+        [SerializeField] private Slider bgmSlider;
+        [SerializeField] private Slider sfxSlider;
         [SerializeField] private Button settingsBackButton;
+
+        [Header("Credits")]
+        [SerializeField] private Button creditsButton;
+        [SerializeField] private GameObject creditsPanel;
+        [SerializeField] private Button creditsBackButton;
 
         private void Start()
         {
+            SoundSettings.Apply();
+
             if (startButton != null) startButton.onClick.AddListener(OnStart);
             if (settingsButton != null) settingsButton.onClick.AddListener(OpenSettings);
 
@@ -51,8 +60,24 @@ namespace AccountDown.App
             if (settingsBackButton != null) settingsBackButton.onClick.AddListener(CloseSettings);
             if (askOnStartToggle != null) askOnStartToggle.onValueChanged.AddListener(OnAskOnStartChanged);
 
+            if (creditsButton != null) creditsButton.onClick.AddListener(OpenCredits);
+            if (creditsBackButton != null) creditsBackButton.onClick.AddListener(CloseCredits);
+            if (creditsPanel != null) creditsPanel.SetActive(false);
+
+            Bind(bgmSlider, SoundSettings.Bgm, v => SoundSettings.Bgm = v);
+            Bind(sfxSlider, SoundSettings.Sfx, v => SoundSettings.Sfx = v);
+
             if (tutorialPrompt != null) tutorialPrompt.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(false);
+        }
+
+        private static void Bind(Slider slider, float value, UnityEngine.Events.UnityAction<float> onChanged)
+        {
+            if (slider == null) return;
+            slider.minValue = 0f;
+            slider.maxValue = 1f;
+            slider.SetValueWithoutNotify(value);
+            slider.onValueChanged.AddListener(onChanged);
         }
 
         private static bool ShouldAsk => PlayerPrefs.GetInt(SkipPromptKey, 0) == 0;
@@ -82,12 +107,24 @@ namespace AccountDown.App
         {
             if (settingsPanel == null) return;
             if (askOnStartToggle != null) askOnStartToggle.isOn = ShouldAsk;
+            if (bgmSlider != null) bgmSlider.SetValueWithoutNotify(SoundSettings.Bgm);
+            if (sfxSlider != null) sfxSlider.SetValueWithoutNotify(SoundSettings.Sfx);
             settingsPanel.SetActive(true);
         }
 
         private void CloseSettings()
         {
             if (settingsPanel != null) settingsPanel.SetActive(false);
+        }
+
+        private void OpenCredits()
+        {
+            if (creditsPanel != null) creditsPanel.SetActive(true);
+        }
+
+        private void CloseCredits()
+        {
+            if (creditsPanel != null) creditsPanel.SetActive(false);
         }
 
         /// <summary>Settings phrases it positively ("ask me"), the pref stores the opposite.</summary>

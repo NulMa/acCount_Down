@@ -125,8 +125,10 @@ namespace AccountDown.Core
                 _drawPile.Add(new Card(v));
 
             // Deterministic opening hand: the first HandSize cards (draw order no
-            // longer matters — draws are chosen by pool, not sequence).
-            int handSize = Math.Max(1, _config.HandSize + _mods.HandSizeDelta);
+            // longer matters — draws are chosen by pool, not sequence). Floor of 2 so
+            // no core combo (e.g. a Hand -2 core on the default 3) drops a first-timer
+            // to a single card, which reads as a broken board.
+            int handSize = Math.Max(2, _config.HandSize + _mods.HandSizeDelta);
             for (int i = 0; i < handSize && _drawPile.Count > 0; i++)
             {
                 _hand.Add(_drawPile[0]);

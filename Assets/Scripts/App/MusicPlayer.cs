@@ -7,8 +7,8 @@ namespace AccountDown.App
     /// screens. Requesting the track already playing is a no-op, so it can be called
     /// every time an account binds without restarting the song.
     ///
-    /// Rides under the master AudioListener volume (see SoundSettings); its own
-    /// AudioSource volume just sets the music-vs-SFX balance.
+    /// A <see cref="CategoryVolume"/> (BGM) on the same source scales it to the BGM
+    /// slider; the volume authored on the source is that slider's 100% baseline.
     /// </summary>
     public sealed class MusicPlayer : MonoBehaviour
     {

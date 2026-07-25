@@ -65,6 +65,11 @@ namespace AccountDown.App
         [Header("Controls: steer / discard / deck view")]
         [SerializeField] private Button[] steerButtons;      // 0=Defensive 1=Random 2=Aggressive
         [SerializeField] private Button discardButton;
+        [Tooltip("Restart-account button that lives in the pause menu (off the board, so it isn't fat-fingered while playing envelopes).")]
+        [SerializeField] private Button pauseRestartButton;
+        [Header("End popup (shown after the win/lose reveal)")]
+        [SerializeField] private Button endMenuButton;
+        [SerializeField] private Button endRetryButton;
         [SerializeField] private TMP_Text discardLabel;
         [SerializeField] private TMP_Text deckDefText;       // remaining cards <= threshold
         [SerializeField] private TMP_Text deckAggText;       // remaining cards > threshold
@@ -133,6 +138,12 @@ namespace AccountDown.App
             "Stuck with the wrong number? DISCARD swaps a card. Free, twice per account.",
         };
 
+        [Header("Finale")]
+        [Tooltip("Reveal played when the whole run is cleared (win): HUD fades, siren, snake out, frog, dog, victory voice.")]
+        [SerializeField] private StagedReveal finaleReveal;
+        [Tooltip("Reveal played on a loss (overshoot / out of turns): same shape, defeat staging + voice.")]
+        [SerializeField] private StagedReveal loseReveal;
+
         private GameSession _session;
         private RunManager _run;
         private ButtonAction _buttonAction = ButtonAction.RestartAccount;
@@ -192,6 +203,10 @@ namespace AccountDown.App
             }
             if (discardButton != null)
                 discardButton.onClick.AddListener(ToggleDiscard);
+            if (pauseRestartButton != null)
+                pauseRestartButton.onClick.AddListener(RestartAccount);
+            if (endMenuButton != null) endMenuButton.onClick.AddListener(EndToMenu);
+            if (endRetryButton != null) endRetryButton.onClick.AddListener(EndRetry);
 
             // The title scene decides how we start; the board just obeys.
             if (PlayerPrefs.GetInt(MainMenuView.StartModeKey, MainMenuView.ModeRun) == MainMenuView.ModeTutorial)
@@ -207,6 +222,18 @@ namespace AccountDown.App
         {
             if (sfx != null) sfx.UiClick();
             SceneManager.LoadScene(mainMenuSceneName);
+        }
+
+        /// <summary>End-of-run popup → main menu.</summary>
+        public void EndToMenu() => BackToMainMenu();
+
+        /// <summary>End-of-run popup → start a fresh run (reload the board, resetting the reveal).</summary>
+        public void EndRetry()
+        {
+            if (sfx != null) sfx.UiClick();
+            PlayerPrefs.SetInt(MainMenuView.StartModeKey, MainMenuView.ModeRun);
+            PlayerPrefs.Save();
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
 
         private void StartTutorial()
@@ -322,6 +349,10 @@ namespace AccountDown.App
         private void SetButton(ButtonAction action)
         {
             _buttonAction = action;
+            // During play the action is "Restart", which now lives in the pause menu —
+            // hide the board button so it can't be hit while playing cards. It reappears
+            // only for the post-round actions (Next / New Run / Menu).
+            if (contextButton != null) contextButton.gameObject.SetActive(action != ButtonAction.RestartAccount);
             if (contextButtonLabel == null) return;
             switch (action)
             {
@@ -349,12 +380,24 @@ namespace AccountDown.App
                     BackToMainMenu();
                     break;
                 default:
-                    _session.Reset();
-                    ClearTransientUI();
-                    SetButton(ButtonAction.RestartAccount);
-                    RefreshAll();
+                    DoRestartAccount();
                     break;
             }
+        }
+
+        /// <summary>Restart the current account. Wired to the pause-menu Restart button.</summary>
+        public void RestartAccount()
+        {
+            if (sfx != null) sfx.UiClick();
+            DoRestartAccount();
+        }
+
+        private void DoRestartAccount()
+        {
+            _session.Reset();
+            ClearTransientUI();
+            SetButton(ButtonAction.RestartAccount);
+            RefreshAll();
         }
 
         // ---- Input ----
@@ -487,31 +530,35 @@ namespace AccountDown.App
                 if (_run.AccountNumber >= _run.AccountsPerRun)
                 {
                     // Run cleared: police arrive (siren) but the frog is relaxed (croak).
-                    if (sfx != null) { sfx.Siren(); sfx.FrogCroak(); }
+                    // If a finale reveal is wired, let it stage the siren/door/detective
+                    // itself; otherwise fall back to the bare SFX.
+                    if (finaleReveal != null) finaleReveal.Play();
+                    else if (sfx != null) { sfx.Siren(); sfx.FrogCroak(); }
                     SetStatus("ALL ACCOUNTS LAUNDERED. Run cleared.", winColor);
                     SetButton(ButtonAction.NewRun);
                 }
                 else if (_run.AtAuditEnd)   // last account of an audit (not the last audit)
                 {
-                    SetStatus($"{_run.AuditOrdinal} audit cleared.", winColor);
+                    SetStatus($"{_run.AuditOrdinal} audit cleared.", winColor, fade: true);
                     BeginIntermission(true);
                 }
                 else
                 {
-                    SetStatus("0. EXACTLY. On to the next account.", winColor);
+                    SetStatus("0. EXACTLY. On to the next account.", winColor, fade: true);
                     SetButton(ButtonAction.NextAccount);
                 }
             }
             else
             {
-                SetStatus("0. EXACTLY.", winColor);
+                SetStatus("0. EXACTLY.", winColor, fade: true);
                 SetButton(ButtonAction.RestartAccount);
             }
         }
 
         private void OnOvershoot()
         {
-            if (sfx != null) { sfx.SnakeHiss(); sfx.FrogLose(); }   // boss surfaces, frog goes down
+            // Boss surfaces, frog goes down — the reveal stages this if wired.
+            if (loseReveal == null && sfx != null) { sfx.SnakeHiss(); sfx.FrogLose(); }
             if (balanceText != null) balanceText.color = loseColor;
             SetStatus("OVERSHOT — you owe worse people now.", loseColor);
             SetLossButton();
@@ -519,7 +566,10 @@ namespace AccountDown.App
 
         private void OnLost()
         {
-            if (sfx != null) { sfx.Lose(); sfx.DoorKick(); sfx.DogBark(); }  // the raid: door + detective
+            // The wired reveal stages the raid (siren/snake/frog/door/detective/voice);
+            // without it, fall back to the bare raid SFX.
+            if (loseReveal != null) loseReveal.Play();
+            else if (sfx != null) { sfx.Lose(); sfx.DoorKick(); sfx.DogBark(); }
             // Overshoot already set a richer message; only fill the turn-exhaustion case.
             if (statusText != null && string.IsNullOrEmpty(statusText.text))
                 SetStatus("Time's up. The account is still hot.", loseColor);
@@ -561,6 +611,7 @@ namespace AccountDown.App
 
             if (contextButton != null) contextButton.gameObject.SetActive(false);
             itemOfferPanel.SetActive(true);
+            itemOfferPanel.transform.SetAsLastSibling();   // modal: sit above the board UI (pointer re-asserts on top)
         }
 
         private void PickItem(int index)
@@ -624,6 +675,7 @@ namespace AccountDown.App
 
             if (contextButton != null) contextButton.gameObject.SetActive(false);
             eventPanel.SetActive(true);
+            eventPanel.transform.SetAsLastSibling();   // modal: sit above the board UI (pointer re-asserts on top)
         }
 
         private void ChooseEvent(int index)
@@ -641,11 +693,17 @@ namespace AccountDown.App
 
         // ---- Rendering ----
 
-        private void SetStatus(string text, Color color)
+        private void SetStatus(string text, Color color, bool fade = false)
         {
             if (statusText == null) return;
+            statusText.DOKill();
             statusText.text = text;
             statusText.color = color;
+            statusText.alpha = 1f;
+            // Account/audit-clear banners flash then fade so they don't linger over the
+            // board; terminal messages (loss / run clear) are left up.
+            if (fade)
+                statusText.DOFade(0f, 0.6f).SetDelay(1.5f).SetEase(Ease.InQuad);
         }
 
         private void ClearTransientUI()
@@ -789,8 +847,10 @@ namespace AccountDown.App
                 if (c.Value <= th) low.Add(c.Value); else high.Add(c.Value);
             }
             low.Sort(); high.Sort();
-            if (deckDefText != null) deckDefText.text = $"DEF (<={th}):  " + string.Join("  ", low);
-            if (deckAggText != null) deckAggText.text = $"AGG (>{th}):  " + string.Join("  ", high);
+            // Formatted for the DEF/AGG tray tooltips: what the steer does, then the
+            // cards still in that half of the deck.
+            if (deckDefText != null) deckDefText.text = $"DEF · draw LOW (≤{th})\n<size=90%>{string.Join("  ", low)}</size>";
+            if (deckAggText != null) deckAggText.text = $"AGG · draw HIGH (>{th})\n<size=90%>{string.Join("  ", high)}</size>";
         }
 
         private void RefreshDanger()
@@ -828,9 +888,11 @@ namespace AccountDown.App
         private void RefreshWinBand()
         {
             if (winBandText == null) return;
-            winBandText.text = (_session.WinLow == 0 && _session.WinHigh == 0)
-                ? "win: land on exactly 0"
-                : $"win: land within {_session.WinLow}  ..  +{_session.WinHigh}";
+            int lo = _session.WinLow, hi = _session.WinHigh;
+            // Compact so it fits the status frame: symmetric bands use a single ± sign.
+            winBandText.text = (lo == 0 && hi == 0) ? "win  land on 0"
+                : (lo == -hi)                       ? $"win  0 (±{hi})"
+                :                                     $"win  [{lo}, +{hi}]";
         }
 
         private void RefreshTelegraph()

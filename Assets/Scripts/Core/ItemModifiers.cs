@@ -24,7 +24,10 @@ namespace AccountDown.Core
             WinHigh += item.WinHigh;
             HandSizeDelta += item.HandSizeDelta;
             TurnsDelta += item.TurnsDelta;
-            InterestRateMul *= item.InterestRateMul;
+            // Additive, not multiplicative: each core adds its delta from ×1, so
+            // stacking two "+50%" cores gives ×2.0, not ×2.25 — interest can't snowball
+            // into a runaway the moment you take two interest cores.
+            InterestRateMul += item.InterestRateMul - 1.0;
             LastTurnAutoDeduct += item.LastTurnAutoDeduct;
         }
 
@@ -47,7 +50,7 @@ namespace AccountDown.Core
                 WinHigh = WinHigh + other.WinHigh,
                 HandSizeDelta = HandSizeDelta + other.HandSizeDelta,
                 TurnsDelta = TurnsDelta + other.TurnsDelta,
-                InterestRateMul = InterestRateMul * other.InterestRateMul,
+                InterestRateMul = InterestRateMul + other.InterestRateMul - 1.0,  // additive (subtract one base ×1)
                 LastTurnAutoDeduct = LastTurnAutoDeduct + other.LastTurnAutoDeduct,
             };
         }

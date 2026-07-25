@@ -60,7 +60,9 @@ namespace AccountDown.App
         private void Play(AudioClip clip)
         {
             if (clip == null || source == null) return;
-            source.PlayOneShot(clip, volume);
+            // Read the SFX category per play so a slider drag takes effect immediately;
+            // `volume` stays the per-clip balance authored on this component.
+            source.PlayOneShot(clip, volume * SoundSettings.Sfx);
         }
     }
 }
