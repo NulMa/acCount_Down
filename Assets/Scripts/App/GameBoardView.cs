@@ -53,6 +53,8 @@ namespace AccountDown.App
         [SerializeField] private Button[] itemOfferButtons;
         [SerializeField] private TMP_Text[] itemOfferNames;
         [SerializeField] private TMP_Text[] itemOfferDescs;
+        [Tooltip("Per-offer artwork Image (Offer0/1/2 → Pic). Sprite is looked up by the item's Id in Resources/Cores.")]
+        [SerializeField] private UnityEngine.UI.Image[] itemOfferPics;
 
         [Header("Event node (between-account 2-choice)")]
         [SerializeField] private GameObject eventPanel;
@@ -77,6 +79,8 @@ namespace AccountDown.App
         [SerializeField] private TMP_Text deckDefText;       // remaining cards <= threshold
         [SerializeField] private TMP_Text deckAggText;       // remaining cards > threshold
         [SerializeField] private TMP_Text deckThresholdText;
+        [Tooltip("Hand-box tooltip: how many cards are still to play vs already spent this account.")]
+        [SerializeField] private TMP_Text handCountText;
 
         [Header("Menu / tutorial")]
         [Tooltip("Scene loaded when the tutorial finishes. Pausing is PauseMenuView's job.")]
@@ -450,16 +454,18 @@ namespace AccountDown.App
             switch (p.Outcome)
             {
                 case PlayOutcome.Win:
-                    slot.ShowPreview($"{p.Balance}  CLEAR", winColor);
+                    slot.ShowPreview($"{MoneyFormat.Full(p.Balance)}  CLEAR", winColor);
                     break;
                 case PlayOutcome.Overshoot:
-                    slot.ShowPreview($"{p.Balance}  BUST", loseColor);
+                    slot.ShowPreview($"{MoneyFormat.Full(p.Balance)}  BUST", loseColor);
                     break;
                 case PlayOutcome.OutOfTurns:
-                    slot.ShowPreview($"{p.Balance}  NO TURNS", loseColor);
+                    slot.ShowPreview($"{MoneyFormat.Full(p.Balance)}  NO TURNS", loseColor);
                     break;
                 default:
-                    slot.ShowPreview(p.Interest > 0 ? $"{p.Balance}  (+{p.Interest})" : $"{p.Balance}",
+                    slot.ShowPreview(p.Interest > 0
+                        ? $"{MoneyFormat.Full(p.Balance)}  (+{MoneyFormat.Full(p.Interest)})"
+                        : $"{MoneyFormat.Full(p.Balance)}",
                                      balanceNormal);
                     break;
             }
@@ -491,7 +497,7 @@ namespace AccountDown.App
 
             if (interestPopText == null) return;
 
-            interestPopText.text = $"+{info.Amount}";
+            interestPopText.text = $"+{MoneyFormat.Full(info.Amount)}";
             interestPopText.color = loseColor;
             interestPopText.alpha = 1f;
 
@@ -580,9 +586,12 @@ namespace AccountDown.App
             // final audit; failing earlier just hisses and drops the fail popup.
             bool finalAudit = useGeneratedRun && _run != null && _run.CurrentAudit >= 2;
             SetEndPopupCopy(false);
+            // Overshoot already set a richer message; only fill the turn-exhaustion case.
+            if (statusText != null && string.IsNullOrEmpty(statusText.text))
+                SetStatus("Time's up. The account is still hot.", loseColor);
             if (finalAudit && loseReveal != null)
             {
-                loseReveal.Play();
+                loseReveal.Play();  // its popup step deactivates the status line
             }
             else
             {
@@ -596,11 +605,10 @@ namespace AccountDown.App
                     hudGroup.DOFade(0f, 0.6f)
                             .OnComplete(() => hudGroup.gameObject.SetActive(false));
                 }
+                // The board status would sit on top of the popup — drop it in the bare fail.
+                if (statusText != null) statusText.gameObject.SetActive(false);
                 if (endPopup != null) endPopup.SetActive(true);
             }
-            // Overshoot already set a richer message; only fill the turn-exhaustion case.
-            if (statusText != null && string.IsNullOrEmpty(statusText.text))
-                SetStatus("Time's up. The account is still hot.", loseColor);
             SetLossButton();
         }
 
@@ -647,6 +655,13 @@ namespace AccountDown.App
                     itemOfferNames[i].text = item.Name;
                 if (itemOfferDescs != null && i < itemOfferDescs.Length && itemOfferDescs[i] != null)
                     itemOfferDescs[i].text = DescribeItem(item);
+                if (itemOfferPics != null && i < itemOfferPics.Length && itemOfferPics[i] != null)
+                {
+                    // Art is named by item Id under Resources/Cores (so it survives the build).
+                    Sprite pic = Resources.Load<Sprite>("Cores/" + item.Id);
+                    itemOfferPics[i].sprite = pic;
+                    itemOfferPics[i].enabled = pic != null;
+                }
             }
 
             if (contextButton != null) contextButton.gameObject.SetActive(false);
@@ -829,7 +844,7 @@ namespace AccountDown.App
 
         private void RefreshAll()
         {
-            if (balanceText != null) balanceText.text = _session.Balance.ToString();
+            if (balanceText != null) balanceText.text = MoneyFormat.Full(_session.Balance);
             if (turnsText != null) turnsText.text = _session.TurnsLeft.ToString();
             RefreshHand();
             RefreshDeck();
@@ -889,8 +904,24 @@ namespace AccountDown.App
             low.Sort(); high.Sort();
             // Formatted for the DEF/AGG tray tooltips: what the steer does, then the
             // cards still in that half of the deck.
-            if (deckDefText != null) deckDefText.text = $"DEF · draw LOW (≤{th})\n<size=90%>{string.Join("  ", low)}</size>";
-            if (deckAggText != null) deckAggText.text = $"AGG · draw HIGH (>{th})\n<size=90%>{string.Join("  ", high)}</size>";
+            string lowList = string.Join("  ", low.ConvertAll(v => MoneyFormat.Short(v)));
+            string highList = string.Join("  ", high.ConvertAll(v => MoneyFormat.Short(v)));
+            if (deckDefText != null) deckDefText.text = $"DEF · draw LOW (≤{MoneyFormat.Short(th)})\n<size=90%>{lowList}</size>";
+            if (deckAggText != null) deckAggText.text = $"AGG · draw HIGH (>{MoneyFormat.Short(th)})\n<size=90%>{highList}</size>";
+
+            // Hand box: cards you still hold or can still draw vs cards already spent this
+            // account. The deck recycles — spent cards reshuffle in when the draw pile runs
+            // dry — so this reads as "left to play / used", not a one-way countdown.
+            if (handCountText != null)
+            {
+                int inHand = _session.Hand.Count;
+                int toDraw = _session.DrawPileCount;
+                int spent = _session.DiscardPileCount;
+                int total = inHand + toDraw + spent;
+                handCountText.text =
+                    $"HAND  {inHand} held · {toDraw} to draw\nused {spent} / {total}"
+                    + (toDraw == 0 && spent > 0 ? "\n<size=80%>(used cards reshuffle back)</size>" : string.Empty);
+            }
         }
 
         private void RefreshDanger()
@@ -921,7 +952,7 @@ namespace AccountDown.App
             for (int i = 0; i < previewLabels.Length; i++)
             {
                 if (previewLabels[i] == null) continue;
-                previewLabels[i].text = i < upcoming.Count ? upcoming[i].ToString() : string.Empty;
+                previewLabels[i].text = i < upcoming.Count ? MoneyFormat.Short(upcoming[i].Value) : string.Empty;
             }
         }
 
@@ -930,9 +961,9 @@ namespace AccountDown.App
             if (winBandText == null) return;
             int lo = _session.WinLow, hi = _session.WinHigh;
             // Compact so it fits the status frame: symmetric bands use a single ± sign.
-            winBandText.text = (lo == 0 && hi == 0) ? "win  land on 0"
-                : (lo == -hi)                       ? $"win  0 (±{hi})"
-                :                                     $"win  [{lo}, +{hi}]";
+            winBandText.text = (lo == 0 && hi == 0) ? "win  land on $0"
+                : (lo == -hi)                       ? $"win  $0 (±{MoneyFormat.Full(hi)})"
+                :                                     $"win  [{MoneyFormat.Full(lo)}, {MoneyFormat.Full(hi)}]";
         }
 
         private void RefreshTelegraph()
@@ -943,7 +974,7 @@ namespace AccountDown.App
                 interestTelegraphText.text = string.Empty;
                 return;
             }
-            interestTelegraphText.text = $"interest +{_session.ProjectedInterest} next";
+            interestTelegraphText.text = $"interest +{MoneyFormat.Full(_session.ProjectedInterest)} next";
         }
 
         private void RefreshHand()
@@ -951,8 +982,14 @@ namespace AccountDown.App
             if (cardSlots == null) return;
 
             IReadOnlyList<Card> hand = _session.Hand;
-            bool interactable = !_session.IsOver;
+            bool over = _session.IsOver;
             int shown = Mathf.Min(hand.Count, cardSlots.Length);
+
+            // Tutorial rails: a first-timer can't play a losing card. If a card would
+            // finish the account, only finishing cards are live (teaching "land on 0");
+            // otherwise every non-busting card stays live and the highest is spotlighted.
+            // Steer and discard are never gated, so those verbs stay learnable.
+            bool[] allowed = ComputeTutorialGate(hand, over, out int highlightIdx);
 
             for (int i = 0; i < cardSlots.Length; i++)
             {
@@ -964,13 +1001,49 @@ namespace AccountDown.App
                     var rt = (RectTransform)cardSlots[i].transform;
                     rt.anchoredPosition = new Vector2((i - (shown - 1) * 0.5f) * cardSpacing,
                                                       rt.anchoredPosition.y);
-                    cardSlots[i].Bind(i, hand[i], OnCardClicked, OnCardHover, interactable);
+                    bool canClick = !over && (allowed == null || allowed[i]);
+                    cardSlots[i].Bind(i, hand[i], OnCardClicked, OnCardHover, canClick);
+                    cardSlots[i].SetHighlight(i == highlightIdx);
                 }
                 else
                 {
                     cardSlots[i].SetEmpty();
                 }
             }
+        }
+
+        /// <summary>
+        /// Tutorial-only play gate. Returns null (no gating) outside the tutorial; otherwise
+        /// a per-hand-index "may play" mask plus the index to spotlight (-1 for none).
+        /// </summary>
+        private bool[] ComputeTutorialGate(IReadOnlyList<Card> hand, bool over, out int highlightIdx)
+        {
+            highlightIdx = -1;
+            if (!_tutorial || over || _discardMode) return null;
+
+            var allowed = new bool[hand.Count];
+            int winIdx = -1, bestSafe = -1, bestVal = int.MinValue;
+            for (int i = 0; i < hand.Count; i++)
+            {
+                PlayPreview p = _session.PreviewPlay(i);
+                bool safe = p.Outcome != PlayOutcome.Overshoot && p.Outcome != PlayOutcome.OutOfTurns;
+                allowed[i] = safe;
+                if (p.Outcome == PlayOutcome.Win && winIdx < 0) winIdx = i;
+                if (safe && hand[i].Value > bestVal) { bestVal = hand[i].Value; bestSafe = i; }
+            }
+
+            if (winIdx >= 0)
+            {
+                // A finish is on the table — allow only finishing cards, spotlight one.
+                for (int i = 0; i < hand.Count; i++)
+                    allowed[i] = _session.PreviewPlay(i).Outcome == PlayOutcome.Win;
+                highlightIdx = winIdx;
+            }
+            else
+            {
+                highlightIdx = bestSafe;
+            }
+            return allowed;
         }
     }
 }

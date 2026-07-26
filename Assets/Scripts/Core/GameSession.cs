@@ -69,6 +69,10 @@ namespace AccountDown.Core
         public IReadOnlyList<Card> DrawPile => _drawPile;
         public int DrawPileCount => _drawPile.Count;
 
+        /// <summary>Cards already spent this account (played or discarded). They reshuffle
+        /// into the draw pile once it empties, so this is not a one-way counter.</summary>
+        public int DiscardPileCount => _discardPile.Count;
+
         /// <summary>Compatibility hint: the first <paramref name="count"/> cards in the pile.</summary>
         public IReadOnlyList<Card> PeekUpcoming(int count)
         {

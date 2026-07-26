@@ -44,10 +44,12 @@ every remaining card in your deck is listed, and you choose which half of
 it you draw from. If you lose, it's because you counted wrong.
 
 ### A run
-Five accounts. Each one is checked by a solver before you ever see it —
-if it's on your screen, it can be cleared. Between accounts you'll pick
-up a **core** that bends the rules, or get cornered into a **two-way
-choice** that bends them against you.
+Three audits, five accounts each — fifteen accounts, and the books get
+uglier every audit. Each account is checked by a solver before you ever
+see it: if it's on your screen, it can be cleared. Between audits you'll
+pick up a **core** that bends the rules, or get cornered into a **two-way
+choice** that bends them against you. Survive the third audit and the
+detective still shows up — you just have nothing left to find.
 
 ### What makes it tick
 - **Land on zero exactly.** Not "under". Not "close". Zero.
@@ -78,8 +80,19 @@ first time you press START. You can turn the offer back on in Settings.
 ---
 
 ## Credits
-- Font — **neodgm** by Eunbin Jeong / Dalgona (SIL Open Font License 1.1)
-- SFX — **Kenney Interface Sounds** (CC0)
+
+> ⚠️ **Kevin MacLeod의 음악은 CC BY 4.0 — 저작자표시가 법적 의무다.**
+> 아래 Music 줄은 itch 페이지에서 삭제하거나 축약하지 말 것.
+> (2026-07-26 갱신: 이전 초안은 Kenney SFX만 적고 BGM 크레딧이 통째로 빠져 있었다.)
+
+- **Music** — Kevin MacLeod (incompetech.com), licensed under
+  Creative Commons: By Attribution 4.0.
+  *Jazz Brunch · Spy Groove · Avant Jazz · Thinking Music · Spy Glass*
+- **Sound effects** — Pixabay (Pixabay Content License) and
+  **Kenney** Interface Sounds (CC0)
+- **Paper texture** — ambientCG "Paper 003" (CC0)
+- **Font** — neodgm by Eunbin Jeong / Dalgona (SIL Open Font License 1.1)
+- **Art** — drawn by hand for this jam
 - Code, design, everything else — solo, for GMTK Game Jam 2026
 - **No generative AI was used for any art, audio, or page image.**
 
