@@ -36,34 +36,34 @@ namespace AccountDown.Core
     {
         public static readonly EventDefinition HostileDeposit = new EventDefinition
         {
-            Id = "hostile_deposit", Name = "Hostile Deposit",
-            Flavor = "Someone wired you money you never asked for. No return address.",
-            A = new EventChoice { Label = "Take It", Detail = "Next account +25%, but gain a core.", BalanceMul = 1.25, GrantRandomItem = true },
-            B = new EventChoice { Label = "Ignore It", Detail = "Pretend you never saw it." },
+            Id = "hostile_deposit", Name = "적대적 입금",
+            Flavor = "누군가 부탁한 적 없는 돈을 부쳤다. 보낸 주소는 없다.",
+            A = new EventChoice { Label = "받는다", Detail = "다음 계좌 +25%, 대신 코어 하나 획득.", BalanceMul = 1.25, GrantRandomItem = true },
+            B = new EventChoice { Label = "무시한다", Detail = "못 본 척한다." },
         };
 
         public static readonly EventDefinition OverdueNotice = new EventDefinition
         {
-            Id = "overdue_notice", Name = "Overdue Notice",
-            Flavor = "A pink slip taped to the lily pad. 'FINAL NOTICE' in red ink.",
-            A = new EventChoice { Label = "Pay the Fine", Detail = "Next account balance -8.", BalanceDelta = -8 },
-            B = new EventChoice { Label = "Ignore It", Detail = "Next account interest x1.2.", NextAccountMods = new ItemModifiers { InterestRateMul = 1.2 } },
+            Id = "overdue_notice", Name = "연체 통지",
+            Flavor = "연잎에 붙은 빨간 딱지. 붉은 잉크로 '최종 통보'.",
+            A = new EventChoice { Label = "벌금을 낸다", Detail = "다음 계좌 잔액 -8.", BalanceDelta = -8 },
+            B = new EventChoice { Label = "무시한다", Detail = "다음 계좌 이자 x1.2.", NextAccountMods = new ItemModifiers { InterestRateMul = 1.2 } },
         };
 
         public static readonly EventDefinition CreditInquiry = new EventDefinition
         {
-            Id = "credit_inquiry", Name = "Credit Inquiry",
-            Flavor = "A suit wants to flip through your books. Suits make everyone nervous.",
-            A = new EventChoice { Label = "Open the Books", Detail = "Nothing to hide. (No effect.)" },
-            B = new EventChoice { Label = "Slip a Bribe", Detail = "Next account -15%, but interest x1.3.", BalanceMul = 0.85, NextAccountMods = new ItemModifiers { InterestRateMul = 1.3 } },
+            Id = "credit_inquiry", Name = "신용 조회",
+            Flavor = "양복쟁이가 장부를 넘겨보고 싶어한다. 양복은 누구든 불안하게 만든다.",
+            A = new EventChoice { Label = "장부를 연다", Detail = "숨길 게 없다. (효과 없음)" },
+            B = new EventChoice { Label = "뒷돈을 찔러준다", Detail = "다음 계좌 -15%, 대신 이자 x1.3.", BalanceMul = 0.85, NextAccountMods = new ItemModifiers { InterestRateMul = 1.3 } },
         };
 
         public static readonly EventDefinition AssetSeizure = new EventDefinition
         {
-            Id = "asset_seizure", Name = "Asset Seizure Warning",
-            Flavor = "Word is they're circling this account number. Decide fast.",
-            A = new EventChoice { Label = "Play It Safe", Detail = "Next account: land within +/-2, but balance +10.", NextAccountMods = new ItemModifiers { WinLow = -2, WinHigh = 2 }, BalanceDelta = 10 },
-            B = new EventChoice { Label = "Risk It", Detail = "Change nothing." },
+            Id = "asset_seizure", Name = "자산 압류 경고",
+            Flavor = "이 계좌번호 주위를 맴돌고 있다는 소문이다. 빨리 정해라.",
+            A = new EventChoice { Label = "안전하게 간다", Detail = "다음 계좌: ±2 안에 착지, 대신 잔액 +10.", NextAccountMods = new ItemModifiers { WinLow = -2, WinHigh = 2 }, BalanceDelta = 10 },
+            B = new EventChoice { Label = "감수한다", Detail = "아무것도 바꾸지 않는다." },
         };
 
         public static readonly EventDefinition[] All = { HostileDeposit, OverdueNotice, CreditInquiry, AssetSeizure };

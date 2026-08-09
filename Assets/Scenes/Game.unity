@@ -176,7 +176,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Restart
+  m_text: "\uB2E4\uC2DC \uC2DC\uC791"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -523,7 +523,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Discard (2)
+  m_text: "\uBC84\uB9AC\uAE30 (2)"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -1226,7 +1226,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: DOOR
+  m_text: "\uBB38"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -2023,7 +2023,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: RESTART
+  m_text: "\uB2E4\uC2DC \uC2DC\uC791"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -2327,7 +2327,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: PICK A CORE
+  m_text: "\uCF54\uC5B4 \uC120\uD0DD"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -2894,7 +2894,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'win: land on exactly 0'
+  m_text: "\uC2B9\uB9AC: \uC815\uD655\uD788 0\uC5D0 \uB3C4\uB2EC"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -3501,7 +3501,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: FROG HAND
+  m_text: "\uAC1C\uAD6C\uB9AC \uC190"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -3638,9 +3638,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'R.HAND
-
-    (pointer)'
+  m_text: "\uC624\uB978\uC190\n(\uD3EC\uC778\uD130)"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -3914,7 +3912,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: DETECTIVE
+  m_text: "\uD615\uC0AC"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -4173,7 +4171,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: TURNS LEFT
+  m_text: "\uB0A8\uC740 \uD134"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -5349,6 +5347,7 @@ RectTransform:
   - {fileID: 937659309}
   - {fileID: 876196206}
   - {fileID: 673529307}
+  - {fileID: 1431064301}
   m_Father: {fileID: 862502288}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -5802,7 +5801,6 @@ Canvas:
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 0
-  m_UseReflectionProbes: 0
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
@@ -6735,7 +6733,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: leaving abandons this run
+  m_text: "\uB098\uAC00\uBA74 \uC774\uBC88 \uB7F0\uC740 \uD3EC\uAE30\uB429\uB2C8\uB2E4"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -7048,7 +7046,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: NEXT UP
+  m_text: "\uB2E4\uC74C \uCC28\uB840"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -7127,6 +7125,81 @@ CanvasRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 694259078}
+  m_CullTransparentMesh: 1
+--- !u!1 &724974873
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 724974874}
+  - component: {fileID: 724974876}
+  - component: {fileID: 724974875}
+  m_Layer: 0
+  m_Name: UiFrame
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &724974874
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 724974873}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 876196206}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &724974875
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 724974873}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.16078432, g: 0.14117648, b: 0.12156863, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: de3aaab098cd5434fac661a5570f00c1, type: 3}
+  m_Type: 1
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1.4
+--- !u!222 &724974876
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 724974873}
   m_CullTransparentMesh: 1
 --- !u!1 &771253284
 GameObject:
@@ -7300,7 +7373,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: music
+  m_text: "\uC74C\uC545"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -7605,6 +7678,81 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 840712795}
   m_CullTransparentMesh: 1
+--- !u!1 &841908520
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 841908521}
+  - component: {fileID: 841908523}
+  - component: {fileID: 841908522}
+  m_Layer: 0
+  m_Name: UiFrame
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &841908521
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 841908520}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1420709457}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &841908522
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 841908520}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.16078432, g: 0.14117648, b: 0.12156863, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: de3aaab098cd5434fac661a5570f00c1, type: 3}
+  m_Type: 1
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1.4
+--- !u!222 &841908523
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 841908520}
+  m_CullTransparentMesh: 1
 --- !u!1 &861643420
 GameObject:
   m_ObjectHideFlags: 0
@@ -7835,6 +7983,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1878171307}
+  - {fileID: 724974874}
   m_Father: {fileID: 547201502}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -8228,6 +8377,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 174330445}
+  - {fileID: 1390868175}
   m_Father: {fileID: 547201502}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -8820,7 +8970,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: DECK - remaining
+  m_text: "\uB371 - \uB0A8\uC740 \uCE74\uB4DC"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -9360,7 +9510,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Choice
+  m_text: "\uC120\uD0DD"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -9796,7 +9946,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: MAIN MENU
+  m_text: "\uBA54\uC778 \uBA54\uB274"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -10008,7 +10158,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: STEER
+  m_text: "\uC870\uC885"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -10234,7 +10384,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: RETRY
+  m_text: "\uC7AC\uB3C4\uC804"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -10996,7 +11146,8 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5432106290539631666, guid: 2e5beaf1dbd900f47ab17f90394e3b1f, type: 3}
       propertyPath: m_text
-      value: "DEF STEER\n<size=65%>draw LOW cards\n(value \u2264 threshold)</size>"
+      value: "DEF \uC870\uC885\n<size=65%>\uB0AE\uC740 \uCE74\uB4DC\uB97C \uBF51\uB294\uB2E4\n(\uAC12
+        \u2264 \uAE30\uC900)</size>"
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -11084,7 +11235,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Choice
+  m_text: "\uC120\uD0DD"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -11381,6 +11532,81 @@ CanvasRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1385396193}
+  m_CullTransparentMesh: 1
+--- !u!1 &1390868174
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1390868175}
+  - component: {fileID: 1390868177}
+  - component: {fileID: 1390868176}
+  m_Layer: 0
+  m_Name: UiFrame
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1390868175
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1390868174}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 937659309}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1390868176
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1390868174}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.16078432, g: 0.14117648, b: 0.12156863, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: de3aaab098cd5434fac661a5570f00c1, type: 3}
+  m_Type: 1
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1.4
+--- !u!222 &1390868177
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1390868174}
   m_CullTransparentMesh: 1
 --- !u!1 &1395749859
 GameObject:
@@ -11775,7 +12001,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: SNAKE
+  m_text: "\uBC40"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -11887,6 +12113,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1432642252}
+  - {fileID: 841908521}
   m_Father: {fileID: 547201502}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -12051,6 +12278,81 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1422396879}
   m_CullTransparentMesh: 1
+--- !u!1 &1431064300
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1431064301}
+  - component: {fileID: 1431064303}
+  - component: {fileID: 1431064302}
+  m_Layer: 0
+  m_Name: UiFrame
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1431064301
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1431064300}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 547201502}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1431064302
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1431064300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.16078432, g: 0.14117648, b: 0.12156863, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: de3aaab098cd5434fac661a5570f00c1, type: 3}
+  m_Type: 1
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &1431064303
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1431064300}
+  m_CullTransparentMesh: 1
 --- !u!1 &1432642251
 GameObject:
   m_ObjectHideFlags: 0
@@ -12108,7 +12410,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: RESUME
+  m_text: "\uACC4\uC18D\uD558\uAE30"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -12245,7 +12547,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Burn the account to EXACTLY 0 before the countdown hits zero.
+  m_text: "\uCE74\uC6B4\uD2B8\uB2E4\uC6B4\uC774 0\uC774 \uB418\uAE30 \uC804\uC5D0
+    \uACC4\uC88C\uB97C \uC815\uD655\uD788 0\uC73C\uB85C \uD0DC\uC6CC\uB77C."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -12390,7 +12693,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Item
+  m_text: "\uC544\uC774\uD15C"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -12656,7 +12959,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: PAUSED
+  m_text: "\uC77C\uC2DC\uC815\uC9C0"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -12801,7 +13104,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Item
+  m_text: "\uC544\uC774\uD15C"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -13168,7 +13471,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Event
+  m_text: "\uC0AC\uAC74"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -13837,12 +14140,8 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6548513093504044100, guid: bc246eb1337d4354385a13e7cd2fc07d, type: 3}
       propertyPath: m_text
-      value: 'CORES
-
-
-        Nervous Teller
-
-        Hand +1'
+      value: "\uCF54\uC5B4\n\n\uBD88\uC548\uD55C \uCC3D\uAD6C\uC9C1\uC6D0\n\uD328
+        +1"
       objectReference: {fileID: 0}
     - target: {fileID: 6548513093504044100, guid: bc246eb1337d4354385a13e7cd2fc07d, type: 3}
       propertyPath: m_fontColor32.rgba
@@ -14495,7 +14794,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: HAND
+  m_text: "\uD328"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -14887,7 +15186,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: threshold 10
+  m_text: "\uAE30\uC900 10"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -15273,7 +15572,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: the books are closed.
+  m_text: "\uC7A5\uBD80\uB294 \uB2EB\uD614\uB2E4."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -15569,7 +15868,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: ACCOUNT 1/5
+  m_text: "\uACC4\uC88C 1/5"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -15872,9 +16171,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5198188353857672871, guid: 88f62125493b8244db076899b4ea103b, type: 3}
       propertyPath: m_text
-      value: 'AUDIT
-
-        1 / 5'
+      value: "\uAC10\uC0AC\n1 / 5"
       objectReference: {fileID: 0}
     - target: {fileID: 5198188353857672871, guid: 88f62125493b8244db076899b4ea103b, type: 3}
       propertyPath: m_fontColor32.rgba
@@ -16778,11 +17075,8 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5432106290539631666, guid: 2e5beaf1dbd900f47ab17f90394e3b1f, type: 3}
       propertyPath: m_text
-      value: 'AGG STEER
-
-        <size=65%>draw HIGH cards
-
-        (value > threshold)</size>'
+      value: "AGG \uC870\uC885\n<size=65%>\uB192\uC740 \uCE74\uB4DC\uB97C \uBF51\uB294\uB2E4\n(\uAC12
+        > \uAE30\uC900)</size>"
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -16862,7 +17156,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: MAIN MENU
+  m_text: "\uBA54\uC778 \uBA54\uB274"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -16999,7 +17293,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: BALANCE
+  m_text: "\uC794\uC561"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -17136,7 +17430,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: effects
+  m_text: "\uD6A8\uACFC\uC74C"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -17271,7 +17565,7 @@ Light:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1912764131}
   m_Enabled: 1
-  serializedVersion: 13
+  serializedVersion: 12
   m_Type: 1
   m_Color: {r: 1, g: 0.95686275, b: 0.8392157, a: 1}
   m_Intensity: 1
@@ -17323,7 +17617,7 @@ Light:
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
-  m_ShapeRadius: 0.025
+  m_ShadowRadius: 0
   m_ShadowAngle: 0
   m_LightUnit: 1
   m_LuxAtDistance: 1
@@ -18281,9 +18575,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'HAND
-
-    <size=60%>hover</size>'
+  m_text: "\uD328\n<size=60%>\uC62C\uB824\uBCF4\uAE30</size>"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -18810,7 +19102,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Item
+  m_text: "\uC544\uC774\uD15C"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
@@ -19089,7 +19381,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: MENU
+  m_text: "\uBA54\uB274"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}
   m_sharedMaterial: {fileID: 3665396337625768592, guid: 34164fbc558d269498be2fccd5dd8318, type: 2}

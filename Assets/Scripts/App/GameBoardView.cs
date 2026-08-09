@@ -139,10 +139,10 @@ namespace AccountDown.App
         /// <summary>One line per card played — the verbs, in the order they matter.</summary>
         private static readonly string[] TutorialSteps =
         {
-            "Spend cards to empty the account. Land on EXACTLY 0 — under is a loss too.",
-            "Every card you play draws a replacement. Watch the DECK strip: it shows what is left.",
-            "STEER picks which half of the deck you draw from. DEF is the low cards, AGG the high ones.",
-            "Stuck with the wrong number? DISCARD swaps a card. Free, twice per account.",
+            "카드를 써서 계좌를 비워라. 정확히 0에 착지 — 밑으로 내려가도 패배다.",
+            "카드를 낼 때마다 한 장이 채워진다. 덱 띠를 봐라, 남은 게 거기 보인다.",
+            "조종은 덱의 어느 쪽에서 뽑을지 정한다. DEF는 낮은 카드, AGG는 높은 카드다.",
+            "숫자가 안 맞나? 버리기로 카드를 바꿔라. 공짜, 계좌당 두 번.",
         };
 
         [Header("Finale")]
@@ -370,10 +370,10 @@ namespace AccountDown.App
             if (contextButtonLabel == null) return;
             switch (action)
             {
-                case ButtonAction.NextAccount: contextButtonLabel.text = "Next Account →"; break;
-                case ButtonAction.NewRun: contextButtonLabel.text = "New Run"; break;
-                case ButtonAction.BackToMenu: contextButtonLabel.text = "Menu"; break;
-                default: contextButtonLabel.text = "Restart"; break;
+                case ButtonAction.NextAccount: contextButtonLabel.text = "다음 계좌 →"; break;
+                case ButtonAction.NewRun: contextButtonLabel.text = "새 런"; break;
+                case ButtonAction.BackToMenu: contextButtonLabel.text = "메뉴"; break;
+                default: contextButtonLabel.text = "다시 시작"; break;
             }
         }
 
@@ -454,13 +454,13 @@ namespace AccountDown.App
             switch (p.Outcome)
             {
                 case PlayOutcome.Win:
-                    slot.ShowPreview($"{MoneyFormat.Full(p.Balance)}  CLEAR", winColor);
+                    slot.ShowPreview($"{MoneyFormat.Full(p.Balance)}  성공", winColor);
                     break;
                 case PlayOutcome.Overshoot:
-                    slot.ShowPreview($"{MoneyFormat.Full(p.Balance)}  BUST", loseColor);
+                    slot.ShowPreview($"{MoneyFormat.Full(p.Balance)}  초과", loseColor);
                     break;
                 case PlayOutcome.OutOfTurns:
-                    slot.ShowPreview($"{MoneyFormat.Full(p.Balance)}  NO TURNS", loseColor);
+                    slot.ShowPreview($"{MoneyFormat.Full(p.Balance)}  턴 없음", loseColor);
                     break;
                 default:
                     slot.ShowPreview(p.Interest > 0
@@ -536,7 +536,7 @@ namespace AccountDown.App
             if (_tutorial)
             {
                 if (tutorialText != null) tutorialText.gameObject.SetActive(false);
-                SetStatus("That is the whole game. The real accounts bite back.", winColor);
+                SetStatus("이게 전부다. 진짜 계좌는 물어뜯는다.", winColor);
                 SetButton(ButtonAction.BackToMenu);
                 return;
             }
@@ -551,23 +551,23 @@ namespace AccountDown.App
                     SetEndPopupCopy(true);
                     if (finaleReveal != null) finaleReveal.Play();
                     else if (sfx != null) { sfx.Siren(); sfx.FrogCroak(); }
-                    SetStatus("ALL ACCOUNTS LAUNDERED. Run cleared.", winColor);
+                    SetStatus("전 계좌 세탁 완료. 런 클리어.", winColor);
                     SetButton(ButtonAction.NewRun);
                 }
                 else if (_run.AtAuditEnd)   // last account of an audit (not the last audit)
                 {
-                    SetStatus($"{_run.AuditOrdinal} audit cleared.", winColor, fade: true);
+                    SetStatus($"{_run.AuditOrdinal} 감사 통과.", winColor, fade: true);
                     BeginIntermission(true);
                 }
                 else
                 {
-                    SetStatus("0. EXACTLY. On to the next account.", winColor, fade: true);
+                    SetStatus("0. 정확히. 다음 계좌로.", winColor, fade: true);
                     SetButton(ButtonAction.NextAccount);
                 }
             }
             else
             {
-                SetStatus("0. EXACTLY.", winColor, fade: true);
+                SetStatus("0. 정확히.", winColor, fade: true);
                 SetButton(ButtonAction.RestartAccount);
             }
         }
@@ -576,7 +576,7 @@ namespace AccountDown.App
         {
             // Audio + staging are handled by OnLost (which fires right after).
             if (balanceText != null) balanceText.color = loseColor;
-            SetStatus("OVERSHOT — you owe worse people now.", loseColor);
+            SetStatus("초과 — 이제 더 나쁜 놈들한테 빚졌다.", loseColor);
             SetLossButton();
         }
 
@@ -588,7 +588,7 @@ namespace AccountDown.App
             SetEndPopupCopy(false);
             // Overshoot already set a richer message; only fill the turn-exhaustion case.
             if (statusText != null && string.IsNullOrEmpty(statusText.text))
-                SetStatus("Time's up. The account is still hot.", loseColor);
+                SetStatus("시간 종료. 계좌는 아직도 뜨겁다.", loseColor);
             if (finalAudit && loseReveal != null)
             {
                 loseReveal.Play();  // its popup step deactivates the status line
@@ -619,9 +619,9 @@ namespace AccountDown.App
         private void SetEndPopupCopy(bool won)
         {
             if (endTitle != null)
-                endTitle.text = won ? "the books are clean." : "the books are closed.";
+                endTitle.text = won ? "장부가 깨끗하다." : "장부는 닫혔다.";
             if (endRetryLabel != null)
-                endRetryLabel.text = won ? "NEW RUN" : "RETRY";
+                endRetryLabel.text = won ? "새 런" : "재도전";
         }
 
         private void SetLossButton()
@@ -686,11 +686,11 @@ namespace AccountDown.App
         private static string EffectSummary(ItemDefinition it)
         {
             var parts = new List<string>();
-            if (it.WinLow != 0 || it.WinHigh != 0) parts.Add($"Land within [{it.WinLow}, +{it.WinHigh}]");
-            if (it.HandSizeDelta != 0) parts.Add($"Hand {Signed(it.HandSizeDelta)}");
-            if (it.TurnsDelta != 0) parts.Add($"Turns {Signed(it.TurnsDelta)}");
-            if (System.Math.Abs(it.InterestRateMul - 1.0) > 0.001) parts.Add($"Interest x{it.InterestRateMul:0.##}");
-            if (it.LastTurnAutoDeduct != 0) parts.Add($"Final turn -{it.LastTurnAutoDeduct}");
+            if (it.WinLow != 0 || it.WinHigh != 0) parts.Add($"[{it.WinLow}, +{it.WinHigh}] 안에 착지");
+            if (it.HandSizeDelta != 0) parts.Add($"패 {Signed(it.HandSizeDelta)}");
+            if (it.TurnsDelta != 0) parts.Add($"턴 {Signed(it.TurnsDelta)}");
+            if (System.Math.Abs(it.InterestRateMul - 1.0) > 0.001) parts.Add($"이자 x{it.InterestRateMul:0.##}");
+            if (it.LastTurnAutoDeduct != 0) parts.Add($"마지막 턴 -{it.LastTurnAutoDeduct}");
             return string.Join("   ", parts);
         }
 
@@ -776,9 +776,9 @@ namespace AccountDown.App
         private void UpdateProgress()
         {
             if (progressText == null) return;
-            if (_tutorial) { progressText.text = "TUTORIAL"; return; }
+            if (_tutorial) { progressText.text = "튜토리얼"; return; }
             progressText.text = (useGeneratedRun && _run != null)
-                ? $"{_run.AuditOrdinal.ToUpper()} AUDIT · {_run.AccountInAudit}/{_run.AccountsPerAudit}"
+                ? $"{_run.AuditOrdinal.ToUpper()} 감사 · {_run.AccountInAudit}/{_run.AccountsPerAudit}"
                 : string.Empty;
         }
 
@@ -839,7 +839,7 @@ namespace AccountDown.App
             foreach (ItemDefinition it in _run.Items)
                 lines.Add($"{it.Name}\n<size=72%>{EffectSummary(it)}</size>");
 
-            loadoutText.text = "CORES\n\n" + string.Join("\n\n", lines);
+            loadoutText.text = "코어\n\n" + string.Join("\n\n", lines);
         }
 
         private void RefreshAll()
@@ -886,14 +886,14 @@ namespace AccountDown.App
             if (discardButton != null) discardButton.interactable = _session.CanDiscard;
             if (discardLabel != null)
                 discardLabel.text = _discardMode
-                    ? $"pick a card ({_session.DiscardsLeftThisAccount})"
-                    : $"Discard ({_session.DiscardsLeftThisAccount})";
+                    ? $"카드를 고르세요 ({_session.DiscardsLeftThisAccount})"
+                    : $"버리기 ({_session.DiscardsLeftThisAccount})";
         }
 
         private void RefreshDeck()
         {
             int th = _session.DrawThreshold;
-            if (deckThresholdText != null) deckThresholdText.text = "threshold " + th;
+            if (deckThresholdText != null) deckThresholdText.text = "기준 " + th;
 
             var low = new List<int>();
             var high = new List<int>();
@@ -906,8 +906,8 @@ namespace AccountDown.App
             // cards still in that half of the deck.
             string lowList = string.Join("  ", low.ConvertAll(v => MoneyFormat.Short(v)));
             string highList = string.Join("  ", high.ConvertAll(v => MoneyFormat.Short(v)));
-            if (deckDefText != null) deckDefText.text = $"DEF · draw LOW (≤{MoneyFormat.Short(th)})\n<size=90%>{lowList}</size>";
-            if (deckAggText != null) deckAggText.text = $"AGG · draw HIGH (>{MoneyFormat.Short(th)})\n<size=90%>{highList}</size>";
+            if (deckDefText != null) deckDefText.text = $"DEF · 낮은 카드 (≤{MoneyFormat.Short(th)})\n<size=90%>{lowList}</size>";
+            if (deckAggText != null) deckAggText.text = $"AGG · 높은 카드 (>{MoneyFormat.Short(th)})\n<size=90%>{highList}</size>";
 
             // Hand box: cards you still hold or can still draw vs cards already spent this
             // account. The deck recycles — spent cards reshuffle in when the draw pile runs
@@ -974,7 +974,7 @@ namespace AccountDown.App
                 interestTelegraphText.text = string.Empty;
                 return;
             }
-            interestTelegraphText.text = $"interest +{MoneyFormat.Full(_session.ProjectedInterest)} next";
+            interestTelegraphText.text = $"다음 턴 이자 +{MoneyFormat.Full(_session.ProjectedInterest)}";
         }
 
         private void RefreshHand()
