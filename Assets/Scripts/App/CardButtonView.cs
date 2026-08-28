@@ -119,18 +119,35 @@ namespace AccountDown.App
         /// never gets to read the number they are deciding on. Tapping once arms the card
         /// and leaves the preview up; tapping the armed card plays it.
         ///
-        /// The distinction is made per event rather than per platform: Unity gives mouse
-        /// pointers a negative id, so a machine with both a mouse and a touchscreen still
-        /// behaves correctly for whichever the player just used.
+        /// The distinction is per event, not per platform, so a machine with both a mouse
+        /// and a touchscreen behaves correctly for whichever the player just used.
         /// </summary>
         public void OnPointerClick(PointerEventData eventData)
         {
             if (button != null && !button.interactable) return;
 
-            bool isTouch = eventData.pointerId >= 0;
-            if (!isTouch || _armed) { _onClick?.Invoke(_index); return; }
+            if (!IsTouch(eventData) || _armed) { _onClick?.Invoke(_index); return; }
 
             _onArm?.Invoke(_index);
+        }
+
+        /// <summary>
+        /// Whether this click came from a finger.
+        ///
+        /// Not <c>pointerId >= 0</c>. That is the legacy StandaloneInputModule convention,
+        /// where the mouse owns ids -1..-3; this project drives uGUI through
+        /// InputSystemUIInputModule, which hands the mouse a non-negative id like anything
+        /// else. Reading the id there classifies every mouse click as a tap, which is what
+        /// made the board demand two clicks to play a card.
+        ///
+        /// The Input System reports the real device on its own event type; the id check
+        /// stays only as a fallback for a scene wired to the legacy module.
+        /// </summary>
+        private static bool IsTouch(PointerEventData eventData)
+        {
+            if (eventData is UnityEngine.InputSystem.UI.ExtendedPointerEventData ext)
+                return ext.pointerType == UnityEngine.InputSystem.UI.UIPointerType.Touch;
+            return eventData.pointerId >= 0;
         }
 
         /// <summary>
