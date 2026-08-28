@@ -13,7 +13,8 @@ namespace AccountDown.App
     /// the board binds/unbinds it as the hand changes rather than spawning it.
     /// Hovering asks the board what this card would do and shows it in place.
     /// </summary>
-    public sealed class CardButtonView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    public sealed class CardButtonView : MonoBehaviour,
+        IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
     {
         [SerializeField] private Button button;
         [SerializeField] private TMP_Text label;
@@ -23,39 +24,58 @@ namespace AccountDown.App
         [Tooltip("Colour the value takes when this card is the tutorial's spotlighted answer.")]
         [SerializeField] private Color highlightColor = new Color(1f, 0.86f, 0.36f);
 
+        [Tooltip("Colour the value takes while a stamp is rewriting it.")]
+        [SerializeField] private Color stampedColor = new Color(0.62f, 0.83f, 1f);
+
         private Action<int> _onClick;
+        private Action<int> _onArm;
         private Action<int, bool> _onHover;
         private int _index;
         private CanvasGroup _group;
         private Color _labelBase;
         private bool _highlighted;
+        private bool _armed;
         private Tween _scaleTween;
 
         private void Awake()
         {
-            if (button != null)
-                button.onClick.AddListener(() => _onClick?.Invoke(_index));
+            // The click is handled through IPointerClickHandler rather than Button.onClick
+            // because the decision needs the event: a mouse click commits immediately, a
+            // touch has to preview first (see OnPointerClick).
             _group = GetComponent<CanvasGroup>();
             if (_group == null) _group = gameObject.AddComponent<CanvasGroup>();
             if (label != null) _labelBase = label.color;
             HidePreview();
         }
 
-        /// <summary>Show this slot as the card at <paramref name="handIndex"/>.</summary>
-        public void Bind(int handIndex, Card card, Action<int> onClick, Action<int, bool> onHover, bool interactable)
+        /// <summary>
+        /// Show this slot as the card at <paramref name="handIndex"/>.
+        ///
+        /// <paramref name="effectiveValue"/> is what the play would actually spend. It
+        /// differs from the face only while a stamp is selected, and then the slot prints
+        /// the rewritten number instead of the original — the player reads the board they
+        /// are about to commit to, not the one before the stamp. Doing the arithmetic in
+        /// their head is exactly the work the stamp layer would otherwise add.
+        /// </summary>
+        public void Bind(int handIndex, Card card, int effectiveValue,
+                         Action<int> onClick, Action<int> onArm, Action<int, bool> onHover, bool interactable)
         {
             _index = handIndex;
             _onClick = onClick;
+            _onArm = onArm;
             _onHover = onHover;
-            if (label != null) label.text = MoneyFormat.Short(card.Value);
+
+            bool stamped = effectiveValue != card.Value;
+            if (label != null) label.text = MoneyFormat.Short(effectiveValue);
             if (button != null) button.interactable = interactable;
             // A blocked card dims but still reports hovers, so its BUST preview can teach.
             if (_group != null) _group.alpha = interactable ? 1f : 0.4f;
             // Hard-reset the spotlight (guarded SetHighlight would no-op from a stale pop).
             _highlighted = false;
+            _armed = false;
             _scaleTween?.Kill();
             transform.localScale = Vector3.one;
-            if (label != null) label.color = _labelBase;
+            if (label != null) label.color = stamped ? stampedColor : _labelBase;
             HidePreview();
             gameObject.SetActive(true);
         }
@@ -78,7 +98,9 @@ namespace AccountDown.App
         public void SetEmpty()
         {
             _onClick = null;
+            _onArm = null;
             _onHover = null;
+            _armed = false;
             SetHighlight(false);
             if (_group != null) _group.alpha = 1f;
             HidePreview();
@@ -88,6 +110,36 @@ namespace AccountDown.App
         public void OnPointerEnter(PointerEventData eventData) => _onHover?.Invoke(_index, true);
 
         public void OnPointerExit(PointerEventData eventData) => _onHover?.Invoke(_index, false);
+
+        /// <summary>
+        /// Mouse commits on the click; touch needs one tap in between.
+        ///
+        /// A touch fires enter, down, up, click and exit inside a single tap, so a
+        /// hover-driven preview appears and is committed in the same instant — the player
+        /// never gets to read the number they are deciding on. Tapping once arms the card
+        /// and leaves the preview up; tapping the armed card plays it.
+        ///
+        /// The distinction is made per event rather than per platform: Unity gives mouse
+        /// pointers a negative id, so a machine with both a mouse and a touchscreen still
+        /// behaves correctly for whichever the player just used.
+        /// </summary>
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (button != null && !button.interactable) return;
+
+            bool isTouch = eventData.pointerId >= 0;
+            if (!isTouch || _armed) { _onClick?.Invoke(_index); return; }
+
+            _onArm?.Invoke(_index);
+        }
+
+        /// <summary>
+        /// Mark this card as the one a second tap would play. Deliberately has no visual
+        /// of its own: the board leaves this card's preview label up while it is armed,
+        /// and that label — the number the player is deciding on — is the clearer signal
+        /// than any extra glow would be.
+        /// </summary>
+        public void SetArmed(bool on) => _armed = on;
 
         /// <summary>Show the consequence of playing this card.</summary>
         public void ShowPreview(string text, Color color)

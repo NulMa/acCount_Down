@@ -41,15 +41,23 @@ namespace AccountDown.App
         [SerializeField] private TMP_Text interestPopText;   // pre-placed floating "+interest"
         [SerializeField] private TMP_Text statusText;
         [SerializeField] private TMP_Text progressText;      // "ACCOUNT n/m"
-        [SerializeField] private TMP_Text[] previewLabels;   // upcoming draws (read the deck)
+        // Removed: an "upcoming draws" strip. Draws are chosen from a steered pool, not
+        // taken in pile order, so listing the next few cards in the pile would name cards
+        // the player will not get. The deck strip (DEF/AGG lists) is the honest version of
+        // the same information. The scene still holds the old PreviewHeader/Preview0/1
+        // objects — they are unreferenced now and should be deleted.
         [SerializeField] private TMP_Text interestTelegraphText; // "+N next" enemy telegraph
         [SerializeField] private TMP_Text winBandText;       // "land on 0" / "land within -2..+2"
         [SerializeField] private CardButtonView[] cardSlots;
+        [Tooltip("Stamp props on the desk. Optional — leave empty and stamps simply do not appear.")]
+        [SerializeField] private StampButtonView[] stampSlots;
         [SerializeField] private Button contextButton;       // Restart / Next Account / New Run
         [SerializeField] private TMP_Text contextButtonLabel;
 
         [Header("Item offer (between-account pick)")]
         [SerializeField] private GameObject itemOfferPanel;
+        [Tooltip("Panel heading. Switches between the core and stamp pick.")]
+        [SerializeField] private TMP_Text offerTitle;
         [SerializeField] private Button[] itemOfferButtons;
         [SerializeField] private TMP_Text[] itemOfferNames;
         [SerializeField] private TMP_Text[] itemOfferDescs;
@@ -136,13 +144,15 @@ namespace AccountDown.App
         private static AccountConfig TutorialAccount()
             => new AccountConfig(25, 0.0, 6, 3, new[] { 10, 4, 6, 3, 7, 5, 2 }, false);
 
-        /// <summary>One line per card played — the verbs, in the order they matter.</summary>
-        private static readonly string[] TutorialSteps =
+        /// <summary>One line per card played — the verbs, in the order they matter.
+        /// Keys only; the lookup happens at use time since the string table loads at
+        /// runtime and this array is initialized before that.</summary>
+        private static readonly string[] TutorialStepKeys =
         {
-            "카드를 써서 계좌를 비워라. 정확히 0에 착지 — 밑으로 내려가도 패배다.",
-            "카드를 낼 때마다 한 장이 채워진다. 덱 띠를 봐라, 남은 게 거기 보인다.",
-            "조종은 덱의 어느 쪽에서 뽑을지 정한다. DEF는 낮은 카드, AGG는 높은 카드다.",
-            "숫자가 안 맞나? 버리기로 카드를 바꿔라. 공짜, 계좌당 두 번.",
+            "ui.tutorial.1",
+            "ui.tutorial.2",
+            "ui.tutorial.3",
+            "ui.tutorial.4",
         };
 
         [Header("Finale")]
@@ -160,12 +170,26 @@ namespace AccountDown.App
         private ButtonAction _buttonAction = ButtonAction.RestartAccount;
         private Vector3 _interestPopHome;
         private IReadOnlyList<ItemDefinition> _currentOffer;
+
+        /// <summary>Cores and stamps share one pick panel; this says which is on it.</summary>
+        private enum OfferMode { Item, Stamp }
+        private OfferMode _offerMode = OfferMode.Item;
+        private IReadOnlyList<StampDefinition> _currentStampOffer;
         private EventDefinition _currentEvent;
         private DrawMode _steer = DrawMode.Random;
         private bool _discardMode;
         private bool _tutorial;
         private int _tutorialStep;
         private bool _intermissionAdvance;   // audit-boundary item pick advances; the start pick does not
+
+        /// <summary>The stamp about to be pressed, or null. Cleared by playing and by a new account.</summary>
+        private StampDefinition _selectedStamp;
+
+        /// <summary>
+        /// Hand slot a second tap would play, or -1. Touch only — a mouse click commits
+        /// straight away, so this stays -1 for a player using one.
+        /// </summary>
+        private int _armedCard = -1;
 
         private void Awake()
         {
@@ -187,7 +211,7 @@ namespace AccountDown.App
                 {
                     int idx = i;
                     if (itemOfferButtons[i] != null)
-                        itemOfferButtons[i].onClick.AddListener(() => PickItem(idx));
+                        itemOfferButtons[i].onClick.AddListener(() => OnOfferPicked(idx));
                 }
             }
             if (itemOfferPanel != null) itemOfferPanel.SetActive(false);
@@ -267,8 +291,8 @@ namespace AccountDown.App
                 return;
             }
             tutorialText.gameObject.SetActive(true);
-            int i = Mathf.Clamp(_tutorialStep, 0, TutorialSteps.Length - 1);
-            tutorialText.text = TutorialSteps[i];
+            int i = Mathf.Clamp(_tutorialStep, 0, TutorialStepKeys.Length - 1);
+            tutorialText.text = Loc.T(TutorialStepKeys[i]);
         }
 
         // ---- Run / account lifecycle ----
@@ -277,13 +301,39 @@ namespace AccountDown.App
         {
             if (useGeneratedRun)
             {
-                int seed = masterSeed != 0 ? masterSeed : Random.Range(1, int.MaxValue);
+                RunManager resumed = TryResumeRun();
+                if (resumed != null && resumed.Items.Count > 0)
+                {
+                    // Mid-run resume: the build is already chosen, so skip the opening
+                    // core pick and drop the player back on the account they were on.
+                    _run = resumed;
+                    LoadCurrentAccount();
+                    return;
+                }
+
+                // Either no save, or one taken before the starting core was picked (which
+                // would otherwise strand the player with no build and no chance to pick
+                // one). Keep the saved seed if we have it so the run is still the one
+                // they were promised.
+                int seed = resumed?.MasterSeed
+                           ?? (masterSeed != 0 ? masterSeed : Random.Range(1, int.MaxValue));
                 _run = new RunManager(seed, auditsPerRun, accountsPerAudit);
                 LoadCurrentAccount();       // show account 1 behind the offer
                 BeginIntermission(false);   // ...then pick a starting core (no event, no advance)
                 return;
             }
             LoadCurrentAccount();
+        }
+
+        /// <summary>
+        /// The stored run, but only when the title screen actually asked to continue.
+        /// Returns null otherwise — including when the save is missing, stale or
+        /// corrupt, in which case the caller falls through to a fresh run.
+        /// </summary>
+        private RunManager TryResumeRun()
+        {
+            int mode = PlayerPrefs.GetInt(MainMenuView.StartModeKey, MainMenuView.ModeRun);
+            return mode == MainMenuView.ModeContinue ? RunSaveStore.Load() : null;
         }
 
         /// <summary>
@@ -302,6 +352,13 @@ namespace AccountDown.App
         private void LoadCurrentAccount()
         {
             BindSession(ResolveConfig());
+
+            // Every path that starts an account funnels through here, and item picks and
+            // event choices have already been applied to _run by this point — so this is
+            // the single place the run needs persisting. Accounts are regenerated from
+            // the seed, so the save stays a few hundred bytes.
+            if (!_tutorial && useGeneratedRun && _run != null)
+                RunSaveStore.Save(_run);
         }
 
         private AccountConfig ResolveConfig()
@@ -320,7 +377,13 @@ namespace AccountDown.App
         {
             Unsubscribe();
             ItemModifiers mods = (useGeneratedRun && _run != null) ? _run.Loadout : null;
-            _session = new GameSession(config, null, mods);
+            // Stamps come along per account and recharge with it; the tutorial runs
+            // without any so a first-timer meets one system at a time.
+            IReadOnlyList<StampDefinition> stamps =
+                (!_tutorial && useGeneratedRun && _run != null) ? _run.Stamps : null;
+            _session = new GameSession(config, null, mods, stamps);
+            _selectedStamp = null;   // a new account starts with nothing picked up
+            _armedCard = -1;
             Subscribe();
 
             if (itemOfferPanel != null) itemOfferPanel.SetActive(false);
@@ -370,10 +433,10 @@ namespace AccountDown.App
             if (contextButtonLabel == null) return;
             switch (action)
             {
-                case ButtonAction.NextAccount: contextButtonLabel.text = "다음 계좌 →"; break;
-                case ButtonAction.NewRun: contextButtonLabel.text = "새 런"; break;
-                case ButtonAction.BackToMenu: contextButtonLabel.text = "메뉴"; break;
-                default: contextButtonLabel.text = "다시 시작"; break;
+                case ButtonAction.NextAccount: contextButtonLabel.text = Loc.T("ui.button.next_account"); break;
+                case ButtonAction.NewRun: contextButtonLabel.text = Loc.T("ui.button.new_run"); break;
+                case ButtonAction.BackToMenu: contextButtonLabel.text = Loc.T("ui.button.menu"); break;
+                default: contextButtonLabel.text = Loc.T("ui.button.restart"); break;
             }
         }
 
@@ -419,6 +482,7 @@ namespace AccountDown.App
         private void OnCardClicked(int handIndex)
         {
             if (_session.IsOver) return;
+            _armedCard = -1;   // the hold is spent by the play it led to
             if (_discardMode && _session.CanDiscard)
             {
                 _session.DiscardCard(handIndex, _steer);
@@ -428,8 +492,58 @@ namespace AccountDown.App
             else
             {
                 _discardMode = false;
-                _session.PlayCard(handIndex, _steer);
+                // The selected stamp rides along with this one play and is spent by it.
+                _session.PlayCard(handIndex, _steer, false, _selectedStamp);
+                _selectedStamp = null;
             }
+            RefreshAll();
+        }
+
+        /// <summary>
+        /// First tap on a card: hold it and show what it would do, so a touch player gets
+        /// to read the consequence before committing. The second tap plays it, and tapping
+        /// a different card moves the hold there.
+        /// </summary>
+        private void OnCardArm(int handIndex)
+        {
+            if (_session == null || _session.IsOver) return;
+
+            _armedCard = (_armedCard == handIndex) ? -1 : handIndex;
+            ApplyArmedCard();
+        }
+
+        /// <summary>Reflect <see cref="_armedCard"/> onto the slots and their previews.</summary>
+        private void ApplyArmedCard()
+        {
+            if (cardSlots == null) return;
+            for (int i = 0; i < cardSlots.Length; i++)
+            {
+                if (cardSlots[i] == null) continue;
+                bool on = i == _armedCard;
+                cardSlots[i].SetArmed(on);
+                // Reuse the hover path so armed and hovered show exactly the same number.
+                if (on) OnCardHover(i, true);
+                else cardSlots[i].HidePreview();
+            }
+        }
+
+        /// <summary>
+        /// Picking a stamp does not play anything — it re-prints the hand. Every card face
+        /// switches to what it would spend under that stamp, so choosing a card is still
+        /// one click and the arithmetic is already done on screen.
+        /// Clicking the selected stamp again puts it back down.
+        /// </summary>
+        private void OnStampClicked(int slot)
+        {
+            if (_session == null || _session.IsOver || _run == null) return;
+            if (slot < 0 || slot >= _run.Stamps.Count) return;
+
+            StampDefinition picked = _run.Stamps[slot];
+            _selectedStamp = (_selectedStamp != null && _selectedStamp.Id == picked.Id) ? null : picked;
+
+            // A stamp and a discard are different verbs; picking one drops the other.
+            _discardMode = false;
+            if (sfx != null) sfx.UiClick();
             RefreshAll();
         }
 
@@ -444,27 +558,31 @@ namespace AccountDown.App
             CardButtonView slot = cardSlots[handIndex];
             if (slot == null) return;
 
+            // A tap fires Exit right after Click, so an armed card would lose the preview
+            // the tap just put up. The hold outranks the pointer leaving.
+            if (!entering && handIndex == _armedCard) return;
+
             if (!entering || _session.IsOver || _discardMode)
             {
                 slot.HidePreview();
                 return;
             }
 
-            PlayPreview p = _session.PreviewPlay(handIndex);
+            PlayPreview p = _session.PreviewPlay(handIndex, _selectedStamp);
             switch (p.Outcome)
             {
                 case PlayOutcome.Win:
-                    slot.ShowPreview($"{MoneyFormat.Full(p.Balance)}  성공", winColor);
+                    slot.ShowPreview(Loc.T("ui.preview.win", MoneyFormat.Full(p.Balance)), winColor);
                     break;
                 case PlayOutcome.Overshoot:
-                    slot.ShowPreview($"{MoneyFormat.Full(p.Balance)}  초과", loseColor);
+                    slot.ShowPreview(Loc.T("ui.preview.overshoot", MoneyFormat.Full(p.Balance)), loseColor);
                     break;
                 case PlayOutcome.OutOfTurns:
-                    slot.ShowPreview($"{MoneyFormat.Full(p.Balance)}  턴 없음", loseColor);
+                    slot.ShowPreview(Loc.T("ui.preview.out_of_turns", MoneyFormat.Full(p.Balance)), loseColor);
                     break;
                 default:
                     slot.ShowPreview(p.Interest > 0
-                        ? $"{MoneyFormat.Full(p.Balance)}  (+{MoneyFormat.Full(p.Interest)})"
+                        ? Loc.T("ui.preview.continue_interest", MoneyFormat.Full(p.Balance), MoneyFormat.Full(p.Interest))
                         : $"{MoneyFormat.Full(p.Balance)}",
                                      balanceNormal);
                     break;
@@ -536,7 +654,7 @@ namespace AccountDown.App
             if (_tutorial)
             {
                 if (tutorialText != null) tutorialText.gameObject.SetActive(false);
-                SetStatus("이게 전부다. 진짜 계좌는 물어뜯는다.", winColor);
+                SetStatus(Loc.T("ui.status.tutorial_done"), winColor);
                 SetButton(ButtonAction.BackToMenu);
                 return;
             }
@@ -551,23 +669,24 @@ namespace AccountDown.App
                     SetEndPopupCopy(true);
                     if (finaleReveal != null) finaleReveal.Play();
                     else if (sfx != null) { sfx.Siren(); sfx.FrogCroak(); }
-                    SetStatus("전 계좌 세탁 완료. 런 클리어.", winColor);
+                    SetStatus(Loc.T("ui.status.run_clear"), winColor);
                     SetButton(ButtonAction.NewRun);
+                    RunSaveStore.Clear();   // a finished run is not something to resume into
                 }
                 else if (_run.AtAuditEnd)   // last account of an audit (not the last audit)
                 {
-                    SetStatus($"{_run.AuditOrdinal} 감사 통과.", winColor, fade: true);
+                    SetStatus(Loc.T("ui.status.audit_passed", _run.AuditOrdinal), winColor, fade: true);
                     BeginIntermission(true);
                 }
                 else
                 {
-                    SetStatus("0. 정확히. 다음 계좌로.", winColor, fade: true);
+                    SetStatus(Loc.T("ui.status.next_account"), winColor, fade: true);
                     SetButton(ButtonAction.NextAccount);
                 }
             }
             else
             {
-                SetStatus("0. 정확히.", winColor, fade: true);
+                SetStatus(Loc.T("ui.status.exact"), winColor, fade: true);
                 SetButton(ButtonAction.RestartAccount);
             }
         }
@@ -576,19 +695,24 @@ namespace AccountDown.App
         {
             // Audio + staging are handled by OnLost (which fires right after).
             if (balanceText != null) balanceText.color = loseColor;
-            SetStatus("초과 — 이제 더 나쁜 놈들한테 빚졌다.", loseColor);
+            SetStatus(Loc.T("ui.status.overshoot"), loseColor);
             SetLossButton();
         }
 
         private void OnLost()
         {
+            // Losing ends the run — there is no resuming a dead one, and leaving the
+            // save behind would offer Continue on a run the player already lost.
+            if (!_tutorial && useGeneratedRun && _run != null)
+                RunSaveStore.Clear();
+
             // The full lose ending (siren + dog raid) only plays if you go down in the
             // final audit; failing earlier just hisses and drops the fail popup.
-            bool finalAudit = useGeneratedRun && _run != null && _run.CurrentAudit >= 2;
+            bool finalAudit = useGeneratedRun && _run != null && _run.CurrentAudit >= _run.AuditsPerRun - 1;
             SetEndPopupCopy(false);
             // Overshoot already set a richer message; only fill the turn-exhaustion case.
             if (statusText != null && string.IsNullOrEmpty(statusText.text))
-                SetStatus("시간 종료. 계좌는 아직도 뜨겁다.", loseColor);
+                SetStatus(Loc.T("ui.status.out_of_turns"), loseColor);
             if (finalAudit && loseReveal != null)
             {
                 loseReveal.Play();  // its popup step deactivates the status line
@@ -619,9 +743,9 @@ namespace AccountDown.App
         private void SetEndPopupCopy(bool won)
         {
             if (endTitle != null)
-                endTitle.text = won ? "장부가 깨끗하다." : "장부는 닫혔다.";
+                endTitle.text = Loc.T(won ? "ui.end.title.win" : "ui.end.title.lose");
             if (endRetryLabel != null)
-                endRetryLabel.text = won ? "새 런" : "재도전";
+                endRetryLabel.text = Loc.T(won ? "ui.end.retry.win" : "ui.end.retry.lose");
         }
 
         private void SetLossButton()
@@ -633,6 +757,13 @@ namespace AccountDown.App
 
         // ---- Item offer (between-account pick) ----
 
+        /// <summary>One panel serves both picks, so the button routes on the current mode.</summary>
+        private void OnOfferPicked(int index)
+        {
+            if (_offerMode == OfferMode.Stamp) PickStamp(index);
+            else PickItem(index);
+        }
+
         private void ShowItemOffer()
         {
             if (itemOfferPanel == null || itemOfferButtons == null)
@@ -642,6 +773,7 @@ namespace AccountDown.App
                 return;
             }
 
+            _offerMode = OfferMode.Item;
             _currentOffer = _run.OfferItems(itemOfferButtons.Length);
 
             for (int i = 0; i < itemOfferButtons.Length; i++)
@@ -676,21 +808,86 @@ namespace AccountDown.App
             if (sfx != null) sfx.UiClick();
             _run.AddItem(_currentOffer[index]);
             _currentOffer = null;
-            if (itemOfferPanel != null) itemOfferPanel.SetActive(false);
 
+            // The stamp pick rides on the same intermission rather than adding another
+            // stop: a run is fifteen accounts long and every extra screen between them is
+            // paid for fourteen times.
+            if (ShowStampOffer()) return;
+
+            if (itemOfferPanel != null) itemOfferPanel.SetActive(false);
             if (_intermissionAdvance) _run.Advance();   // boundary pick moves to the next audit
             LoadCurrentAccount();                        // start pick just re-generates account 1
+        }
+
+        /// <summary>
+        /// Offer a stamp right after the core. Returns false when there is nothing to
+        /// offer — no slots left, or nothing unowned — and the caller then finishes the
+        /// intermission as it always did.
+        /// </summary>
+        private bool ShowStampOffer()
+        {
+            if (_tutorial || _run == null || itemOfferPanel == null || itemOfferButtons == null) return false;
+            if (_run.StampSlotsFull) return false;
+
+            _currentStampOffer = _run.OfferStamps(itemOfferButtons.Length);
+            if (_currentStampOffer == null || _currentStampOffer.Count == 0) return false;
+
+            _offerMode = OfferMode.Stamp;
+
+            for (int i = 0; i < itemOfferButtons.Length; i++)
+            {
+                bool has = i < _currentStampOffer.Count;
+                if (itemOfferButtons[i] != null) itemOfferButtons[i].gameObject.SetActive(has);
+                if (!has) continue;
+
+                StampDefinition stamp = _currentStampOffer[i];
+                if (itemOfferNames != null && i < itemOfferNames.Length && itemOfferNames[i] != null)
+                    itemOfferNames[i].text = stamp.Symbol + "   " + stamp.Name;
+                if (itemOfferDescs != null && i < itemOfferDescs.Length && itemOfferDescs[i] != null)
+                    itemOfferDescs[i].text = stamp.Desc;
+                if (itemOfferPics != null && i < itemOfferPics.Length && itemOfferPics[i] != null)
+                {
+                    // No stamp art yet; the glyph in the name carries it.
+                    Sprite pic = Resources.Load<Sprite>("Stamps/" + stamp.Id);
+                    itemOfferPics[i].sprite = pic;
+                    itemOfferPics[i].enabled = pic != null;
+                }
+            }
+
+            if (contextButton != null) contextButton.gameObject.SetActive(false);
+            itemOfferPanel.SetActive(true);
+            itemOfferPanel.transform.SetAsLastSibling();
+            // After SetActive: the title carries a LocalizedText that rewrites itself in
+            // OnEnable, so setting it earlier would be undone.
+            if (offerTitle != null) offerTitle.text = Loc.T("ui.board.stamp_offer_title");
+            return true;
+        }
+
+        private void PickStamp(int index)
+        {
+            if (_currentStampOffer == null || index < 0 || index >= _currentStampOffer.Count) return;
+
+            if (sfx != null) sfx.UiClick();
+            _run.AddStamp(_currentStampOffer[index]);
+            _currentStampOffer = null;
+            _offerMode = OfferMode.Item;
+
+            if (itemOfferPanel != null) itemOfferPanel.SetActive(false);
+            if (offerTitle != null) offerTitle.text = Loc.T("ui.board.offer_title");
+
+            if (_intermissionAdvance) _run.Advance();
+            LoadCurrentAccount();
         }
 
         /// <summary>Just the mechanical effects, for the offer card and the loadout list.</summary>
         private static string EffectSummary(ItemDefinition it)
         {
             var parts = new List<string>();
-            if (it.WinLow != 0 || it.WinHigh != 0) parts.Add($"[{it.WinLow}, +{it.WinHigh}] 안에 착지");
-            if (it.HandSizeDelta != 0) parts.Add($"패 {Signed(it.HandSizeDelta)}");
-            if (it.TurnsDelta != 0) parts.Add($"턴 {Signed(it.TurnsDelta)}");
-            if (System.Math.Abs(it.InterestRateMul - 1.0) > 0.001) parts.Add($"이자 x{it.InterestRateMul:0.##}");
-            if (it.LastTurnAutoDeduct != 0) parts.Add($"마지막 턴 -{it.LastTurnAutoDeduct}");
+            if (it.WinLow != 0 || it.WinHigh != 0) parts.Add(Loc.T("ui.item.win_band", it.WinLow, it.WinHigh));
+            if (it.HandSizeDelta != 0) parts.Add(Loc.T("ui.item.hand", Signed(it.HandSizeDelta)));
+            if (it.TurnsDelta != 0) parts.Add(Loc.T("ui.item.turns", Signed(it.TurnsDelta)));
+            if (System.Math.Abs(it.InterestRateMul - 1.0) > 0.001) parts.Add(Loc.T("ui.item.interest", it.InterestRateMul.ToString("0.##")));
+            if (it.LastTurnAutoDeduct != 0) parts.Add(Loc.T("ui.item.last_turn_deduct", it.LastTurnAutoDeduct));
             return string.Join("   ", parts);
         }
 
@@ -776,9 +973,9 @@ namespace AccountDown.App
         private void UpdateProgress()
         {
             if (progressText == null) return;
-            if (_tutorial) { progressText.text = "튜토리얼"; return; }
+            if (_tutorial) { progressText.text = Loc.T("ui.progress.tutorial"); return; }
             progressText.text = (useGeneratedRun && _run != null)
-                ? $"{_run.AuditOrdinal.ToUpper()} 감사 · {_run.AccountInAudit}/{_run.AccountsPerAudit}"
+                ? Loc.T("ui.progress.audit", _run.AuditOrdinal.ToUpper(), _run.AccountInAudit, _run.AccountsPerAudit)
                 : string.Empty;
         }
 
@@ -839,13 +1036,14 @@ namespace AccountDown.App
             foreach (ItemDefinition it in _run.Items)
                 lines.Add($"{it.Name}\n<size=72%>{EffectSummary(it)}</size>");
 
-            loadoutText.text = "코어\n\n" + string.Join("\n\n", lines);
+            loadoutText.text = Loc.T("ui.loadout.header") + "\n\n" + string.Join("\n\n", lines);
         }
 
         private void RefreshAll()
         {
             if (balanceText != null) balanceText.text = MoneyFormat.Full(_session.Balance);
             if (turnsText != null) turnsText.text = _session.TurnsLeft.ToString();
+            RefreshStamps();   // before the hand: the selection decides what the faces read
             RefreshHand();
             RefreshDeck();
             RefreshWinBand();
@@ -886,14 +1084,14 @@ namespace AccountDown.App
             if (discardButton != null) discardButton.interactable = _session.CanDiscard;
             if (discardLabel != null)
                 discardLabel.text = _discardMode
-                    ? $"카드를 고르세요 ({_session.DiscardsLeftThisAccount})"
-                    : $"버리기 ({_session.DiscardsLeftThisAccount})";
+                    ? Loc.T("ui.discard.choose", _session.DiscardsLeftThisAccount)
+                    : Loc.T("ui.discard.label", _session.DiscardsLeftThisAccount);
         }
 
         private void RefreshDeck()
         {
             int th = _session.DrawThreshold;
-            if (deckThresholdText != null) deckThresholdText.text = "기준 " + th;
+            if (deckThresholdText != null) deckThresholdText.text = Loc.T("ui.deck.threshold", th);
 
             var low = new List<int>();
             var high = new List<int>();
@@ -906,8 +1104,8 @@ namespace AccountDown.App
             // cards still in that half of the deck.
             string lowList = string.Join("  ", low.ConvertAll(v => MoneyFormat.Short(v)));
             string highList = string.Join("  ", high.ConvertAll(v => MoneyFormat.Short(v)));
-            if (deckDefText != null) deckDefText.text = $"DEF · 낮은 카드 (≤{MoneyFormat.Short(th)})\n<size=90%>{lowList}</size>";
-            if (deckAggText != null) deckAggText.text = $"AGG · 높은 카드 (>{MoneyFormat.Short(th)})\n<size=90%>{highList}</size>";
+            if (deckDefText != null) deckDefText.text = Loc.T("ui.deck.def", MoneyFormat.Short(th), lowList);
+            if (deckAggText != null) deckAggText.text = Loc.T("ui.deck.agg", MoneyFormat.Short(th), highList);
 
             // Hand box: cards you still hold or can still draw vs cards already spent this
             // account. The deck recycles — spent cards reshuffle in when the draw pile runs
@@ -919,8 +1117,8 @@ namespace AccountDown.App
                 int spent = _session.DiscardPileCount;
                 int total = inHand + toDraw + spent;
                 handCountText.text =
-                    $"HAND  {inHand} held · {toDraw} to draw\nused {spent} / {total}"
-                    + (toDraw == 0 && spent > 0 ? "\n<size=80%>(used cards reshuffle back)</size>" : string.Empty);
+                    Loc.T("ui.hand.count", inHand, toDraw, spent, total)
+                    + (toDraw == 0 && spent > 0 ? Loc.T("ui.hand.reshuffle") : string.Empty);
             }
         }
 
@@ -945,25 +1143,14 @@ namespace AccountDown.App
             return min;
         }
 
-        private void RefreshPreview()
-        {
-            if (previewLabels == null) return;
-            IReadOnlyList<Card> upcoming = _session.PeekUpcoming(previewLabels.Length);
-            for (int i = 0; i < previewLabels.Length; i++)
-            {
-                if (previewLabels[i] == null) continue;
-                previewLabels[i].text = i < upcoming.Count ? MoneyFormat.Short(upcoming[i].Value) : string.Empty;
-            }
-        }
-
         private void RefreshWinBand()
         {
             if (winBandText == null) return;
             int lo = _session.WinLow, hi = _session.WinHigh;
             // Compact so it fits the status frame: symmetric bands use a single ± sign.
-            winBandText.text = (lo == 0 && hi == 0) ? "win  land on $0"
-                : (lo == -hi)                       ? $"win  $0 (±{MoneyFormat.Full(hi)})"
-                :                                     $"win  [{MoneyFormat.Full(lo)}, {MoneyFormat.Full(hi)}]";
+            winBandText.text = (lo == 0 && hi == 0) ? Loc.T("ui.winband.exact")
+                : (lo == -hi)                       ? Loc.T("ui.winband.symmetric", MoneyFormat.Full(hi))
+                :                                     Loc.T("ui.winband.range", MoneyFormat.Full(lo), MoneyFormat.Full(hi));
         }
 
         private void RefreshTelegraph()
@@ -974,7 +1161,49 @@ namespace AccountDown.App
                 interestTelegraphText.text = string.Empty;
                 return;
             }
-            interestTelegraphText.text = $"다음 턴 이자 +{MoneyFormat.Full(_session.ProjectedInterest)}";
+            interestTelegraphText.text = Loc.T("ui.interest.telegraph", MoneyFormat.Full(_session.ProjectedInterest));
+        }
+
+        /// <summary>
+        /// Bind the desk's stamp props to what the run is carrying.
+        ///
+        /// A stamp reads as spent both when it has been pressed this account and when
+        /// nothing in hand is a legal target for it — a root with no square on the table
+        /// is unusable right now, and dimming it says so without a rules explanation.
+        /// </summary>
+        private void RefreshStamps()
+        {
+            if (stampSlots == null || _session == null) return;
+
+            IReadOnlyList<StampDefinition> held =
+                (!_tutorial && useGeneratedRun && _run != null) ? _run.Stamps : null;
+            int count = held != null ? held.Count : 0;
+
+            // The selection cannot outlive the thing it points at.
+            if (_selectedStamp != null && (_session == null || _session.IsOver))
+                _selectedStamp = null;
+
+            for (int i = 0; i < stampSlots.Length; i++)
+            {
+                if (stampSlots[i] == null) continue;
+                if (i >= count) { stampSlots[i].SetEmpty(); continue; }
+
+                StampDefinition stamp = held[i];
+                bool usable = !_session.IsOver && !_session.IsStampUsed(stamp) && HasLegalTarget(stamp);
+                bool selected = _selectedStamp != null && _selectedStamp.Id == stamp.Id;
+
+                // Deselect one that has gone unusable (spent, or its target left the hand).
+                if (selected && !usable) { _selectedStamp = null; selected = false; }
+
+                stampSlots[i].Bind(i, stamp, usable, selected, OnStampClicked);
+            }
+        }
+
+        private bool HasLegalTarget(StampDefinition stamp)
+        {
+            for (int i = 0; i < _session.Hand.Count; i++)
+                if (_session.CanUseStamp(stamp, i)) return true;
+            return false;
         }
 
         private void RefreshHand()
@@ -1002,7 +1231,9 @@ namespace AccountDown.App
                     rt.anchoredPosition = new Vector2((i - (shown - 1) * 0.5f) * cardSpacing,
                                                       rt.anchoredPosition.y);
                     bool canClick = !over && (allowed == null || allowed[i]);
-                    cardSlots[i].Bind(i, hand[i], OnCardClicked, OnCardHover, canClick);
+                    // With a stamp selected the slot prints what it would actually spend.
+                    int effective = _session.EffectiveValue(i, _selectedStamp);
+                    cardSlots[i].Bind(i, hand[i], effective, OnCardClicked, OnCardArm, OnCardHover, canClick);
                     cardSlots[i].SetHighlight(i == highlightIdx);
                 }
                 else
@@ -1010,6 +1241,11 @@ namespace AccountDown.App
                     cardSlots[i].SetEmpty();
                 }
             }
+
+            // Bind resets each slot's armed flag, so a hold that survived this refresh
+            // (picking a stamp, for instance) has to be put back on.
+            if (_armedCard >= hand.Count) _armedCard = -1;
+            ApplyArmedCard();
         }
 
         /// <summary>

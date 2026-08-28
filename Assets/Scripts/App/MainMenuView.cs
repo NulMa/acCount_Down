@@ -22,12 +22,19 @@ namespace AccountDown.App
         public const int ModeRun = 0;
         public const int ModeTutorial = 1;
 
+        /// <summary>Resume the stored run instead of rolling a new seed.</summary>
+        public const int ModeContinue = 2;
+
         [Header("Scene")]
         [SerializeField] private string gameSceneName = "Game";
 
         [Header("Root buttons")]
         [SerializeField] private Button startButton;
+        [Tooltip("Optional. Shown only when a run is saved; starting a new run overwrites it.")]
+        [SerializeField] private Button continueButton;
         [SerializeField] private Button settingsButton;
+        [Tooltip("Optional. Hidden in browser builds, where quitting is the tab's job.")]
+        [SerializeField] private Button quitButton;
 
         [Header("Tutorial prompt")]
         [SerializeField] private GameObject tutorialPrompt;
@@ -53,6 +60,23 @@ namespace AccountDown.App
 
             if (startButton != null) startButton.onClick.AddListener(OnStart);
             if (settingsButton != null) settingsButton.onClick.AddListener(OpenSettings);
+
+            // Only offer the resume when there is something valid to resume into — a
+            // dead button on the title screen reads as a broken game.
+            if (continueButton != null)
+            {
+                bool resumable = RunSaveStore.HasSave;
+                continueButton.gameObject.SetActive(resumable);
+                if (resumable) continueButton.onClick.AddListener(() => Launch(ModeContinue));
+            }
+
+            if (quitButton != null)
+            {
+                // Application.Quit is a no-op in a browser, so the button would be a lie.
+                bool canQuit = Application.platform != RuntimePlatform.WebGLPlayer;
+                quitButton.gameObject.SetActive(canQuit);
+                if (canQuit) quitButton.onClick.AddListener(Quit);
+            }
 
             if (promptTutorialButton != null) promptTutorialButton.onClick.AddListener(() => Launch(ModeTutorial));
             if (promptSkipButton != null) promptSkipButton.onClick.AddListener(() => Launch(ModeRun));
@@ -101,6 +125,16 @@ namespace AccountDown.App
             PlayerPrefs.SetInt(StartModeKey, mode);
             PlayerPrefs.Save();
             SceneManager.LoadScene(gameSceneName);
+        }
+
+        /// <summary>Leave the game. In the editor, stop play mode instead.</summary>
+        private static void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         private void OpenSettings()
