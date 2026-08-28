@@ -175,6 +175,10 @@ namespace AccountDown.App
         private enum OfferMode { Item, Stamp }
         private OfferMode _offerMode = OfferMode.Item;
         private IReadOnlyList<StampDefinition> _currentStampOffer;
+
+        /// <summary>Longer than a double-click, short enough not to feel like a locked button.</summary>
+        private const float OfferPickCooldown = 0.45f;
+        private float _offerShownAt = float.NegativeInfinity;
         private EventDefinition _currentEvent;
         private DrawMode _steer = DrawMode.Random;
         private bool _discardMode;
@@ -302,10 +306,14 @@ namespace AccountDown.App
             if (useGeneratedRun)
             {
                 RunManager resumed = TryResumeRun();
-                if (resumed != null && resumed.Items.Count > 0)
+                // "Has the run started" is the position, not the build. A run restarted
+                // after a loss carries no cores until its first audit boundary, so testing
+                // the build alone would rewind such a save to account 1 and then overwrite
+                // it — losing the progress the player pressed Continue to get back.
+                if (resumed != null && (resumed.AccountIndex > 0 || resumed.Items.Count > 0))
                 {
-                    // Mid-run resume: the build is already chosen, so skip the opening
-                    // core pick and drop the player back on the account they were on.
+                    // Mid-run resume: the opening pick is behind them, so drop the player
+                    // straight back on the account they were on.
                     _run = resumed;
                     LoadCurrentAccount();
                     return;
@@ -452,6 +460,10 @@ namespace AccountDown.App
                 case ButtonAction.NewRun:
                     if (_run != null) _run.RestartRun(Random.Range(1, int.MaxValue));
                     LoadCurrentAccount();
+                    // RestartRun empties the build, so a fresh run needs the same opening
+                    // core pick BeginRun gives one. Without it the retry ran coreless all
+                    // the way to the first audit boundary.
+                    BeginIntermission(false);
                     break;
                 case ButtonAction.BackToMenu:
                     BackToMainMenu();
@@ -472,6 +484,12 @@ namespace AccountDown.App
         private void DoRestartAccount()
         {
             _session.Reset();
+            // Reset deals a new hand, so anything pointing into the old one is stale.
+            // BindSession clears these; a restart does not go through it, and a held
+            // slot index stays in range because the hand is the same size — so slot 3
+            // would arrive already armed and play on the first tap.
+            _armedCard = -1;
+            _selectedStamp = null;
             ClearTransientUI();
             SetButton(ButtonAction.RestartAccount);
             RefreshAll();
@@ -757,9 +775,19 @@ namespace AccountDown.App
 
         // ---- Item offer (between-account pick) ----
 
-        /// <summary>One panel serves both picks, so the button routes on the current mode.</summary>
+        /// <summary>
+        /// One panel serves both picks, so the button routes on the current mode.
+        ///
+        /// The guard is there because the core pick hands straight over to the stamp pick
+        /// on the same three buttons in the same places. Without it a double-click — an
+        /// ordinary impulse, and the panel gives no hint that the second click now means
+        /// something else — takes the core and then silently spends one of the run's three
+        /// stamp picks on whatever landed under the cursor.
+        /// </summary>
         private void OnOfferPicked(int index)
         {
+            if (Time.unscaledTime - _offerShownAt < OfferPickCooldown) return;
+
             if (_offerMode == OfferMode.Stamp) PickStamp(index);
             else PickItem(index);
         }
@@ -799,6 +827,8 @@ namespace AccountDown.App
             if (contextButton != null) contextButton.gameObject.SetActive(false);
             itemOfferPanel.SetActive(true);
             itemOfferPanel.transform.SetAsLastSibling();   // modal: sit above the board UI (pointer re-asserts on top)
+            _offerShownAt = Time.unscaledTime;
+            if (offerTitle != null) offerTitle.text = Loc.T("ui.board.offer_title");
         }
 
         private void PickItem(int index)
@@ -857,6 +887,7 @@ namespace AccountDown.App
             if (contextButton != null) contextButton.gameObject.SetActive(false);
             itemOfferPanel.SetActive(true);
             itemOfferPanel.transform.SetAsLastSibling();
+            _offerShownAt = Time.unscaledTime;
             // After SetActive: the title carries a LocalizedText that rewrites itself in
             // OnEnable, so setting it earlier would be undone.
             if (offerTitle != null) offerTitle.text = Loc.T("ui.board.stamp_offer_title");
@@ -1075,7 +1106,14 @@ namespace AccountDown.App
         {
             _discardMode = _session.CanDiscard && !_discardMode;
             if (sfx != null) sfx.UiClick();
-            RefreshDiscardButton();
+
+            // Discarding and stamping are different verbs, and OnStampClicked already
+            // drops discard mode for the same reason. Without the reverse, a hand still
+            // showing stamped faces (a $18 card reading $9 in blue) would be discarded on
+            // the number it is not — and discard mode suppresses the hover preview that
+            // would otherwise correct it.
+            if (_discardMode) _selectedStamp = null;
+            RefreshAll();
         }
 
         private void RefreshDiscardButton()
@@ -1135,11 +1173,20 @@ namespace AccountDown.App
                 turnsText.color = (!_session.IsOver && _session.TurnsLeft <= 2) ? countdownDanger : countdownNormal;
         }
 
+        /// <summary>
+        /// Smallest amount the hand can actually spend right now — under the selected
+        /// stamp, not the printed face. Reading the face here would put the balance in
+        /// its "no safe play" colour while a card on the table visibly shows a play that
+        /// works, which is worse than no warning at all.
+        /// </summary>
         private int MinHandValue()
         {
             int min = int.MaxValue;
-            foreach (Card c in _session.Hand)
-                if (c.Value < min) min = c.Value;
+            for (int i = 0; i < _session.Hand.Count; i++)
+            {
+                int v = _session.EffectiveValue(i, _selectedStamp);
+                if (v < min) min = v;
+            }
             return min;
         }
 

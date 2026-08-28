@@ -124,6 +124,11 @@ namespace AccountDown.App
         /// </summary>
         public void OnPointerClick(PointerEventData eventData)
         {
+            // Button.OnPointerClick opens with this same test, and dropping its listener
+            // dropped the filter with it — leaving a right-click to play the card outright.
+            // ExecuteEvents delivers the click to every handler on the object, and the
+            // input module raises it for the right and middle buttons too.
+            if (eventData.button != PointerEventData.InputButton.Left) return;
             if (button != null && !button.interactable) return;
 
             if (!IsTouch(eventData) || _armed) { _onClick?.Invoke(_index); return; }
