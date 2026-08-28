@@ -31,6 +31,17 @@ namespace AccountDown.Core
             LastTurnAutoDeduct += item.LastTurnAutoDeduct;
         }
 
+        /// <summary>An independent copy of this set.</summary>
+        public ItemModifiers Copy() => new ItemModifiers
+        {
+            WinLow = WinLow,
+            WinHigh = WinHigh,
+            HandSizeDelta = HandSizeDelta,
+            TurnsDelta = TurnsDelta,
+            InterestRateMul = InterestRateMul,
+            LastTurnAutoDeduct = LastTurnAutoDeduct,
+        };
+
         public static ItemModifiers From(IEnumerable<ItemDefinition> items)
         {
             var m = new ItemModifiers();
@@ -40,10 +51,18 @@ namespace AccountDown.Core
             return m;
         }
 
-        /// <summary>Compose with another set (e.g. loadout + one-shot event mods).</summary>
+        /// <summary>
+        /// Compose with another set (e.g. loadout + one-shot event mods). Always a new
+        /// object, never <c>this</c>.
+        ///
+        /// Returning <c>this</c> for a null argument would hand the caller the run's own
+        /// loadout instead of a per-account copy. Nothing writes through it today, but
+        /// the fields are public and mutable, so the first place that does would silently
+        /// bake a one-shot event effect into the build for the rest of the run.
+        /// </summary>
         public ItemModifiers Plus(ItemModifiers other)
         {
-            if (other == null) return this;
+            if (other == null) return Copy();
             return new ItemModifiers
             {
                 WinLow = WinLow + other.WinLow,

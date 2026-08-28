@@ -206,6 +206,38 @@ namespace AccountDown.Core.Tests
         }
 
         [Fact]
+        public void PlusNeverHandsBackTheOriginal()
+        {
+            // Composing with nothing used to return `this`, which meant a caller holding
+            // the result was holding the run's loadout. The fields are public and
+            // mutable, so writing through it would bake a one-shot effect into the build
+            // permanently.
+            var loadout = new ItemModifiers { TurnsDelta = 2, InterestRateMul = 1.5 };
+            ItemModifiers composed = loadout.Plus(null);
+
+            Assert.NotSame(loadout, composed);
+            Assert.Equal(loadout.TurnsDelta, composed.TurnsDelta);
+            Assert.Equal(loadout.InterestRateMul, composed.InterestRateMul, 6);
+
+            composed.TurnsDelta = 99;
+            Assert.Equal(2, loadout.TurnsDelta);
+        }
+
+        [Fact]
+        public void CopyIsIndependent()
+        {
+            var original = new ItemModifiers { WinLow = -2, WinHigh = 2, HandSizeDelta = 1 };
+            ItemModifiers copy = original.Copy();
+
+            copy.WinLow = -9;
+            copy.HandSizeDelta = 7;
+
+            Assert.Equal(-2, original.WinLow);
+            Assert.Equal(1, original.HandSizeDelta);
+            Assert.Equal(2, copy.WinHigh);   // untouched fields still carried over
+        }
+
+        [Fact]
         public void From_AggregatesTheWholeLibraryWithoutThrowing()
         {
             // Smoke test over the real 12-core library — catches a malformed entry.
