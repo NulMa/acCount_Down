@@ -139,7 +139,7 @@ namespace BalanceHarness
                 {
                     GameSession child = root.Clone();
                     child.PlayCard(i, mode, true);
-                    if (Winnable(child, new HashSet<string>())) { anyModeSurvives = true; break; }
+                    if (Winnable(child, new HashSet<ulong>())) { anyModeSurvives = true; break; }
                 }
                 total++;
                 if (anyModeSurvives) ok++;
@@ -148,11 +148,11 @@ namespace BalanceHarness
         }
 
         /// <summary>DFS mirror of AccountSolver.Search, which is private to Core.</summary>
-        private static bool Winnable(GameSession g, HashSet<string> visited)
+        private static bool Winnable(GameSession g, HashSet<ulong> visited)
         {
             if (g.Status == GameStatus.Won) return true;
             if (g.IsOver) return false;
-            if (!visited.Add(g.StateSignature())) return false;
+            if (!visited.Add(g.StateHash())) return false;
 
             var tried = new HashSet<int>();
             IReadOnlyList<Card> hand = g.Hand;

@@ -9,7 +9,20 @@ namespace AccountDown.Core
         public readonly Card Card;
         public readonly int BalanceBefore;
         public readonly int BalanceAfter;
-        public CardSpentInfo(Card card, int before, int after) { Card = card; BalanceBefore = before; BalanceAfter = after; }
+
+        /// <summary>
+        /// What the play actually removed. Equal to the card's face value unless a stamp
+        /// rewrote it — a doubled 7 spends 14, a negated 7 spends -7 and puts money back.
+        /// </summary>
+        public readonly int SpentValue;
+
+        public CardSpentInfo(Card card, int before, int after, int spentValue)
+        {
+            Card = card;
+            BalanceBefore = before;
+            BalanceAfter = after;
+            SpentValue = spentValue;
+        }
     }
 
     /// <summary>Payload for <see cref="GameSession.InterestApplied"/>.</summary>
@@ -41,9 +54,22 @@ namespace AccountDown.Core
         private readonly IRandomSource _random;
         private readonly ItemModifiers _mods;
         private readonly int _threshold;
-        private readonly List<Card> _hand = new List<Card>();
-        private readonly List<Card> _drawPile = new List<Card>();
-        private readonly List<Card> _discardPile = new List<Card>();
+        private readonly List<Card> _hand;
+        private readonly List<Card> _drawPile;
+        private readonly List<Card> _discardPile;
+
+        /// <summary>The stamps the run is carrying. Constant for the account's lifetime.</summary>
+        private readonly List<StampDefinition> _stamps;
+
+        /// <summary>
+        /// Bit per <see cref="_stamps"/> index, set once that stamp is pressed this
+        /// account and cleared by <see cref="Reset"/>.
+        ///
+        /// A mask rather than a list of ids because <see cref="StateHash"/> folds it in:
+        /// string hashes are randomized per process on .NET, and a hash that changes
+        /// between runs is exactly the non-determinism T-02 removed.
+        /// </summary>
+        private int _usedStampMask;
 
         private int _discardsThisTurn;
         private int _discardsThisAccount;
@@ -73,20 +99,67 @@ namespace AccountDown.Core
         /// into the draw pile once it empties, so this is not a one-way counter.</summary>
         public int DiscardPileCount => _discardPile.Count;
 
-        /// <summary>Compatibility hint: the first <paramref name="count"/> cards in the pile.</summary>
-        public IReadOnlyList<Card> PeekUpcoming(int count)
-        {
-            var list = new List<Card>(count > 0 ? count : 0);
-            for (int i = 0; i < _drawPile.Count && list.Count < count; i++)
-                list.Add(_drawPile[i]);
-            return list;
-        }
+        // Removed: PeekUpcoming(count), which returned the first cards in pile order.
+        // It survived from the era when draws were sequential. Under the current model
+        // the next card comes from whichever pool the player steers into, so "the next
+        // few in the pile" names cards they may never see. DrawPile above exposes the
+        // whole remaining set, which is the claim the game can actually keep.
 
         /// <summary>Value split between Defensive (&lt;=) and Aggressive (&gt;) draw pools — the deck median.</summary>
         public int DrawThreshold => _threshold;
 
         public int WinLow => _mods.WinLow;
         public int WinHigh => _mods.WinHigh;
+
+        // ---- Stamps (Docs/도장_시스템_설계.md) ----
+
+        /// <summary>The stamps the run carries into this account.</summary>
+        public IReadOnlyList<StampDefinition> Stamps => _stamps;
+
+        /// <summary>Index of this stamp in the held set, or -1 if the run is not carrying it.</summary>
+        private int IndexOfStamp(StampDefinition stamp)
+        {
+            if (stamp == null) return -1;
+            for (int i = 0; i < _stamps.Count; i++)
+                if (_stamps[i].Id == stamp.Id) return i;
+            return -1;
+        }
+
+        /// <summary>True once this stamp has been pressed this account.</summary>
+        public bool IsStampUsed(StampDefinition stamp)
+        {
+            int i = IndexOfStamp(stamp);
+            return i >= 0 && (_usedStampMask & (1 << i)) != 0;
+        }
+
+        /// <summary>
+        /// True if the player may press <paramref name="stamp"/> onto the hand card at
+        /// <paramref name="handIndex"/> right now: held, not yet spent this account, and
+        /// meaningful on that face value (a root wants a perfect square).
+        /// </summary>
+        public bool CanUseStamp(StampDefinition stamp, int handIndex)
+        {
+            if (Status != GameStatus.Playing) return false;
+            if (handIndex < 0 || handIndex >= _hand.Count) return false;
+
+            int i = IndexOfStamp(stamp);
+            if (i < 0) return false;
+            if ((_usedStampMask & (1 << i)) != 0) return false;
+
+            return stamp.CanApplyTo(_hand[handIndex].Value);
+        }
+
+        /// <summary>
+        /// What the hand card at <paramref name="handIndex"/> would actually spend under
+        /// this stamp — the number the board should print on the envelope. Falls back to
+        /// the plain face value when the stamp cannot be used.
+        /// </summary>
+        public int EffectiveValue(int handIndex, StampDefinition stamp)
+        {
+            if (handIndex < 0 || handIndex >= _hand.Count) return 0;
+            int face = _hand[handIndex].Value;
+            return CanUseStamp(stamp, handIndex) ? stamp.Apply(face) : face;
+        }
 
         public int DiscardsLeftThisAccount => Math.Max(0, MaxDiscardsPerAccount - _discardsThisAccount);
         public bool CanDiscard => Status == GameStatus.Playing && _discardsThisTurn < 1
@@ -96,13 +169,47 @@ namespace AccountDown.Core
 
         public bool IsOver => Status != GameStatus.Playing;
 
-        public GameSession(AccountConfig config, IRandomSource random = null, ItemModifiers mods = null)
+        public GameSession(AccountConfig config, IRandomSource random = null, ItemModifiers mods = null,
+                           IReadOnlyList<StampDefinition> stamps = null)
         {
             _config = config ?? throw new ArgumentNullException(nameof(config));
             _random = random ?? new SystemRandomSource();
             _mods = mods ?? new ItemModifiers();
             _threshold = Median(_config.DeckValues);
+            _stamps = stamps != null ? new List<StampDefinition>(stamps) : new List<StampDefinition>();
+
+            int deckSize = _config.DeckValues.Count;
+            _hand = new List<Card>(deckSize);
+            _drawPile = new List<Card>(deckSize);
+            _discardPile = new List<Card>(deckSize);
             Reset();
+        }
+
+        /// <summary>
+        /// Copy constructor behind <see cref="Clone"/>. Deliberately skips the public
+        /// path: that one recomputes the deck median (a list copy plus a sort) and runs
+        /// a full <see cref="Reset"/> to deal an opening hand that the copy then throws
+        /// away. The solver builds one of these per node, so both were pure waste.
+        /// </summary>
+        private GameSession(GameSession source)
+        {
+            _config = source._config;
+            _random = source._random;
+            _mods = source._mods;
+            _threshold = source._threshold;
+            _stamps = source._stamps;                             // immutable for the account: shared, not copied
+            _usedStampMask = source._usedStampMask;
+
+            Balance = source.Balance;
+            TurnsLeft = source.TurnsLeft;
+            Status = source.Status;
+            _discardsThisTurn = source._discardsThisTurn;
+            _discardsThisAccount = source._discardsThisAccount;
+
+            // List's copy constructor sizes exactly and block-copies — no growth churn.
+            _hand = new List<Card>(source._hand);
+            _drawPile = new List<Card>(source._drawPile);
+            _discardPile = new List<Card>(source._discardPile);
         }
 
         private static int Median(IReadOnlyList<int> values)
@@ -121,6 +228,7 @@ namespace AccountDown.Core
             Status = GameStatus.Playing;
             _discardsThisTurn = 0;
             _discardsThisAccount = 0;
+            _usedStampMask = 0;   // stamps recharge every account — use them or waste them
 
             _hand.Clear();
             _discardPile.Clear();
@@ -141,32 +249,25 @@ namespace AccountDown.Core
         }
 
         /// <summary>Deep copy for tree search (<see cref="AccountSolver"/>).</summary>
-        public GameSession Clone()
-        {
-            var c = new GameSession(_config, _random, _mods);
-            c.Balance = Balance;
-            c.TurnsLeft = TurnsLeft;
-            c.Status = Status;
-            c._discardsThisTurn = _discardsThisTurn;
-            c._discardsThisAccount = _discardsThisAccount;
-            c._hand.Clear(); c._hand.AddRange(_hand);
-            c._drawPile.Clear(); c._drawPile.AddRange(_drawPile);
-            c._discardPile.Clear(); c._discardPile.AddRange(_discardPile);
-            return c;
-        }
+        public GameSession Clone() => new GameSession(this);
 
         /// <summary>
         /// Resolve what playing the hand card at <paramref name="handIndex"/> would do,
-        /// without mutating anything. Mirrors the order in <see cref="PlayCard(int,DrawMode,bool)"/>:
+        /// optionally under <paramref name="stamp"/>, without mutating anything. Mirrors
+        /// the order in <see cref="PlayCard(int,DrawMode,bool,StampDefinition)"/>:
         /// auto-deduct, then the landing check, and only then interest — so a winning
         /// card never shows interest it would not actually pay.
+        ///
+        /// This is how the board answers "what would this stamp do to this card", so it
+        /// has to agree with the real play exactly; a test pins the two together over
+        /// generated accounts.
         /// </summary>
-        public PlayPreview PreviewPlay(int handIndex)
+        public PlayPreview PreviewPlay(int handIndex, StampDefinition stamp = null)
         {
             if (Status != GameStatus.Playing || handIndex < 0 || handIndex >= _hand.Count)
                 return new PlayPreview(PlayOutcome.Continue, Balance, 0);
 
-            int after = Balance - _hand[handIndex].Value;
+            int after = Balance - EffectiveValue(handIndex, stamp);
             if (TurnsLeft == 1 && _mods.LastTurnAutoDeduct > 0)
                 after -= _mods.LastTurnAutoDeduct;
 
@@ -191,18 +292,25 @@ namespace AccountDown.Core
         /// <paramref name="drawMode"/>. When <paramref name="deterministicDraw"/> is
         /// set (solver), the extreme of the steered pool is drawn instead of a random one.
         /// </summary>
-        public bool PlayCard(int handIndex, DrawMode drawMode, bool deterministicDraw = false)
+        public bool PlayCard(int handIndex, DrawMode drawMode, bool deterministicDraw = false,
+                             StampDefinition stamp = null)
         {
             if (Status != GameStatus.Playing) return false;
             if (handIndex < 0 || handIndex >= _hand.Count) return false;
+
+            // Resolve the stamp before the card leaves the hand — EffectiveValue reads it
+            // by index, and spending the stamp must not happen if it turns out unusable.
+            int spent = EffectiveValue(handIndex, stamp);
+            if (CanUseStamp(stamp, handIndex))
+                _usedStampMask |= 1 << IndexOfStamp(stamp);
 
             Card card = _hand[handIndex];
             _hand.RemoveAt(handIndex);
             _discardPile.Add(card);
 
             int before = Balance;
-            Balance -= card.Value;
-            CardSpent?.Invoke(new CardSpentInfo(card, before, Balance));
+            Balance -= spent;
+            CardSpent?.Invoke(new CardSpentInfo(card, before, Balance, spent));
 
             // Forced auto-deduction on the final turn (e.g. Standing Order).
             if (TurnsLeft == 1 && _mods.LastTurnAutoDeduct > 0)
@@ -254,25 +362,57 @@ namespace AccountDown.Core
         }
 
         /// <summary>
-        /// Canonical signature of state for search memoization. Piles are sorted
-        /// because draw order no longer matters (draws are chosen by pool).
+        /// Canonical signature of state for search memoization, as a 64-bit hash.
+        /// Pile order does not matter (draws are chosen by pool, not sequence), so each
+        /// pile is folded with a commutative multiset hash — which also means no sort
+        /// and no temporary list.
+        ///
+        /// This allocates nothing: <see cref="AccountSolver"/> calls it once per node,
+        /// and the string form it replaced cost a StringBuilder, three lists and three
+        /// string.Joins every time, which is what forced the search onto a wall-clock
+        /// budget (and cost the generator its seed determinism).
+        ///
+        /// Collisions prune a live branch, so they must stay negligible: over a 400k-node
+        /// search the birthday probability against 2^64 is on the order of 1e-8.
         /// </summary>
-        internal string StateSignature()
+        internal ulong StateHash()
         {
-            var sb = new System.Text.StringBuilder();
-            sb.Append(Balance).Append('|').Append(TurnsLeft).Append('|').Append((int)Status).Append('|');
-            sb.Append(SortedValues(_hand)).Append('|');
-            sb.Append(SortedValues(_drawPile)).Append('|');
-            sb.Append(SortedValues(_discardPile));
-            return sb.ToString();
+            ulong h = Mix((ulong)(uint)Balance * 0x9E3779B97F4A7C15UL
+                          ^ (ulong)(uint)TurnsLeft * 0xC2B2AE3D27D4EB4FUL
+                          ^ (ulong)(uint)(int)Status * 0x165667B19E3779F9UL);
+            h ^= MultisetHash(_hand, 0x2545F4914F6CDD1DUL);
+            h ^= MultisetHash(_drawPile, 0x9E3779B97F4A7C15UL);
+            h ^= MultisetHash(_discardPile, 0xBF58476D1CE4E5B9UL);
+
+            // Which stamps are still charged is part of the state. The solver never
+            // presses one, so today this always folds in zero — it is here so a future
+            // stamp-aware search cannot collide two states that differ only by what has
+            // already been spent.
+            h ^= Mix((ulong)(uint)_usedStampMask * 0x94D049BB133111EBUL);
+
+            return h;
         }
 
-        private static string SortedValues(List<Card> cards)
+        /// <summary>
+        /// Order-independent hash of a pile: each card is mixed on its own, then summed.
+        /// Summation is commutative, so two piles holding the same values agree however
+        /// they are ordered — the property the old "sort, then join" produced by brute force.
+        /// </summary>
+        private static ulong MultisetHash(List<Card> cards, ulong salt)
         {
-            var v = new List<int>(cards.Count);
-            foreach (Card c in cards) v.Add(c.Value);
-            v.Sort();
-            return string.Join(",", v);
+            ulong acc = 0;
+            for (int i = 0; i < cards.Count; i++)
+                acc += Mix((ulong)(uint)cards[i].Value * 0x9E3779B97F4A7C15UL + salt);
+            return acc;
+        }
+
+        /// <summary>splitmix64 finalizer — cheap and avalanches well.</summary>
+        private static ulong Mix(ulong x)
+        {
+            x ^= x >> 30; x *= 0xBF58476D1CE4E5B9UL;
+            x ^= x >> 27; x *= 0x94D049BB133111EBUL;
+            x ^= x >> 31;
+            return x;
         }
 
         private void ApplyInterest()

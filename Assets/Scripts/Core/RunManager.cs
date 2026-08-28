@@ -14,8 +14,16 @@ namespace AccountDown.Core
     /// </summary>
     public sealed class RunManager
     {
+        /// <summary>
+        /// Stamp slots the run can hold at once. The cap is the point: unlimited pickups
+        /// would be collecting, not building — it is deciding what to drop that gives a
+        /// run its shape (Docs/도장_시스템_설계.md §2.4).
+        /// </summary>
+        public const int MaxStamps = 3;
+
         private int _masterSeed;
         private readonly List<ItemDefinition> _items = new List<ItemDefinition>();
+        private readonly List<StampDefinition> _stamps = new List<StampDefinition>();
 
         // One-shot event effects queued for a specific upcoming account.
         private int _pendingForIndex = -1;
@@ -68,6 +76,94 @@ namespace AccountDown.Core
             AccountIndex = 0;
         }
 
+        /// <summary>
+        /// Reduce the run to a storable snapshot. Accounts are not stored: they are a
+        /// pure function of the master seed and the index, so replaying the seed
+        /// rebuilds them exactly.
+        /// </summary>
+        public RunSnapshot Capture()
+        {
+            var snap = new RunSnapshot
+            {
+                MasterSeed = _masterSeed,
+                AccountIndex = AccountIndex,
+                AuditsPerRun = AuditsPerRun,
+                AccountsPerAudit = AccountsPerAudit,
+                PendingForIndex = _pendingForIndex,
+                PendingBalanceMul = _pendingBalanceMul,
+                PendingBalanceDelta = _pendingBalanceDelta,
+            };
+
+            var ids = new string[_items.Count];
+            for (int i = 0; i < _items.Count; i++) ids[i] = _items[i].Id;
+            snap.ItemIds = ids;
+
+            var stampIds = new string[_stamps.Count];
+            for (int i = 0; i < _stamps.Count; i++) stampIds[i] = _stamps[i].Id;
+            snap.StampIds = stampIds;
+
+            if (_pendingMods != null)
+            {
+                snap.HasPendingMods = true;
+                snap.PendingWinLow = _pendingMods.WinLow;
+                snap.PendingWinHigh = _pendingMods.WinHigh;
+                snap.PendingHandSizeDelta = _pendingMods.HandSizeDelta;
+                snap.PendingTurnsDelta = _pendingMods.TurnsDelta;
+                snap.PendingInterestRateMul = _pendingMods.InterestRateMul;
+                snap.PendingLastTurnAutoDeduct = _pendingMods.LastTurnAutoDeduct;
+            }
+
+            return snap;
+        }
+
+        /// <summary>
+        /// Rebuild a run from <see cref="Capture"/>. Returns null for a snapshot that
+        /// fails <see cref="RunSnapshot.IsValid"/>, so a corrupt or stale save sends the
+        /// player to a fresh run instead of a malformed one. Ids that no longer name a
+        /// core (removed in a patch) are skipped rather than treated as an error.
+        /// </summary>
+        public static RunManager FromSnapshot(RunSnapshot snap)
+        {
+            if (snap == null || !snap.IsValid()) return null;
+
+            var run = new RunManager(snap.MasterSeed, snap.AuditsPerRun, snap.AccountsPerAudit);
+            run.AccountIndex = snap.AccountIndex;
+
+            if (snap.ItemIds != null)
+                foreach (string id in snap.ItemIds)
+                {
+                    ItemDefinition item = ItemLibrary.ById(id);
+                    if (item != null) run._items.Add(item);
+                }
+
+            if (snap.StampIds != null)
+                foreach (string id in snap.StampIds)
+                {
+                    StampDefinition stamp = StampLibrary.ById(id);
+                    // Same tolerance as cores: a stamp cut in a patch is dropped rather
+                    // than failing the load. The cap is honoured so a hand-edited save
+                    // cannot restore a run with more slots than the game allows.
+                    if (stamp != null && run._stamps.Count < MaxStamps) run._stamps.Add(stamp);
+                }
+
+            run._pendingForIndex = snap.PendingForIndex;
+            run._pendingBalanceMul = snap.PendingBalanceMul;
+            run._pendingBalanceDelta = snap.PendingBalanceDelta;
+            run._pendingMods = snap.HasPendingMods
+                ? new ItemModifiers
+                {
+                    WinLow = snap.PendingWinLow,
+                    WinHigh = snap.PendingWinHigh,
+                    HandSizeDelta = snap.PendingHandSizeDelta,
+                    TurnsDelta = snap.PendingTurnsDelta,
+                    InterestRateMul = snap.PendingInterestRateMul,
+                    LastTurnAutoDeduct = snap.PendingLastTurnAutoDeduct,
+                }
+                : null;
+
+            return run;
+        }
+
         private static string Ordinal(int n)
         {
             if (n % 100 is >= 11 and <= 13) return n + "th";
@@ -98,10 +194,23 @@ namespace AccountDown.Core
             }
             // Difficulty rises within an audit and again across audits, so each audit
             // replays a warm-up→puzzle ramp while later audits sit higher overall.
-            // Capped at 5: the solver's search explodes with tier (tier 6 is already
-            // ~0.2s and worse under a heavy loadout), which would stutter account loads.
-            int tier = Math.Min(PosInAudit + CurrentAudit * 2, 5);
-            return AccountGenerator.Generate(seed, tier, mods, balMul, balDelta);
+            //
+            // This used to be capped at 5 because generation cost exploded with tier —
+            // tier 8 took ~2s in the worst case, which froze the account load. The
+            // solver's admissible reach bound (T-03) cut that to ~18ms, so the cap no
+            // longer has to fight the ramp: a standard 3x5 run now reaches tier 8, and
+            // the late accounts are actually harder than the early ones.
+            //
+            // The remaining ceiling is a safety rail for unusual run shapes, not a
+            // performance workaround. It sits at 10 because cost still grows sharply
+            // above the run's own maximum: tier 8 is ~18ms worst case, tier 10 ~39ms,
+            // tier 11 ~118ms. The rail belongs where it cannot itself cause a hitch.
+            int tier = Math.Min(PosInAudit + CurrentAudit * 2, 10);
+
+            // Stamps go in so the deck is guaranteed to hold something each of them can
+            // be pressed onto. They are part of the saved run, so this keeps generation a
+            // pure function of state that survives a save.
+            return AccountGenerator.Generate(seed, tier, mods, balMul, balDelta, _stamps);
         }
 
         /// <summary>
@@ -144,6 +253,71 @@ namespace AccountDown.Core
             if (item != null) _items.Add(item);
         }
 
+        // ---- Stamps ----
+
+        /// <summary>The stamps carried into each account, refreshed for every one of them.</summary>
+        public IReadOnlyList<StampDefinition> Stamps => _stamps;
+
+        public bool StampSlotsFull => _stamps.Count >= MaxStamps;
+
+        public bool OwnsStamp(StampDefinition stamp)
+        {
+            if (stamp == null) return false;
+            foreach (StampDefinition s in _stamps)
+                if (s.Id == stamp.Id) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Take a stamp into a free slot. Returns false when the slots are full — the
+        /// caller is then expected to offer a swap rather than silently drop the pickup.
+        /// </summary>
+        public bool AddStamp(StampDefinition stamp)
+        {
+            if (stamp == null || StampSlotsFull || OwnsStamp(stamp)) return false;
+            _stamps.Add(stamp);
+            return true;
+        }
+
+        /// <summary>Trade the stamp in <paramref name="slot"/> for a new one.</summary>
+        public bool ReplaceStamp(int slot, StampDefinition stamp)
+        {
+            if (stamp == null || slot < 0 || slot >= _stamps.Count) return false;
+            if (OwnsStamp(stamp)) return false;
+            _stamps[slot] = stamp;
+            return true;
+        }
+
+        /// <summary>Give up a stamp without taking one.</summary>
+        public bool DropStamp(int slot)
+        {
+            if (slot < 0 || slot >= _stamps.Count) return false;
+            _stamps.RemoveAt(slot);
+            return true;
+        }
+
+        /// <summary>
+        /// A deterministic offer of up to <paramref name="count"/> stamps the run does not
+        /// already hold. Seeded off the account index like the item offer, so re-entering
+        /// a node shows the same choice.
+        /// </summary>
+        public IReadOnlyList<StampDefinition> OfferStamps(int count)
+        {
+            var pool = new List<StampDefinition>();
+            foreach (StampDefinition s in StampLibrary.All)
+                if (!OwnsStamp(s)) pool.Add(s);
+
+            var rng = new Random(Combine(_masterSeed, 3000 + AccountIndex));
+            for (int i = pool.Count - 1; i > 0; i--)
+            {
+                int j = rng.Next(i + 1);
+                (pool[i], pool[j]) = (pool[j], pool[i]);
+            }
+
+            int n = Math.Min(count, pool.Count);
+            return pool.GetRange(0, n);
+        }
+
         /// <summary>A deterministic event for the current event node.</summary>
         public EventDefinition OfferEvent()
         {
@@ -181,6 +355,7 @@ namespace AccountDown.Core
             _masterSeed = newMasterSeed;
             AccountIndex = 0;
             _items.Clear();
+            _stamps.Clear();
             _pendingForIndex = -1;
             _pendingBalanceMul = 1.0;
             _pendingBalanceDelta = 0;

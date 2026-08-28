@@ -1,0 +1,67 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Unit tests for the pure-C# Core layer.  Run from this directory with: dotnet test
+
+    Same trick as Tools/BalanceHarness: Core has no UnityEngine dependency
+    (see CLAUDE.md), so it compiles and runs outside the editor. No Unity Test
+    Framework, no domain reload, no editor open — tests run in seconds.
+
+    These were written as the regression net for the solver/determinism rework
+    (Docs/상용화_개선목록.md T-02) and carried it: that rework replaced the string
+    StateSignature() with an allocation-free StateHash(), gave GameSession a real
+    copy constructor, and removed the wall-clock budgets that cost the generator
+    its seed determinism. Keep them green.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>CoreTests</AssemblyName>
+    <RootNamespace>AccountDown.Core.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\Assets\Scripts\Core\*.cs" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      The real shipping string tables, copied next to the test binary. The coverage
+      tests assert against these rather than a fixture, so a core added without its
+      copy fails here instead of showing up in game as "#item.whatever.name".
+    -->
+    <None Include="..\..\Assets\Resources\Localization\*.txt"
+          Link="Localization\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+
+    <!--
+      App sources copied as DATA, not compiled (they need UnityEngine). The key
+      coverage test greps them for Loc.T("...") calls, which is how a key used in
+      the UI but missing from the table gets caught here instead of on screen.
+    -->
+    <None Include="..\..\Assets\Scripts\App\*.cs"
+          Link="AppSources\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+
+    <!--
+      Scenes too. LocalizedText serializes its key into the .unity YAML, so grepping
+      the scene text finds keys authored in the editor the same way the App sources
+      find keys written in code. Read only — never hand-edit these (CLAUDE.md).
+    -->
+    <None Include="..\..\Assets\Scenes\MainMenu.unity;..\..\Assets\Scenes\Game.unity"
+          Link="AppSources\%(Filename)%(Extension).txt"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+</Project>
