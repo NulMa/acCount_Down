@@ -74,7 +74,57 @@ namespace AccountDown.Core
             B = new EventChoice { Key = "event.asset_seizure.b" },
         };
 
-        public static readonly EventDefinition[] All = { HostileDeposit, OverdueNotice, CreditInquiry, AssetSeizure };
+        // ---- Round 2 (Docs/이벤트_아이디어.md §2) — no new hooks needed ----
+        //
+        // A narrowing band is expressed as a positive WinLow / negative WinHigh. On its
+        // own that would invert the band; ItemModifiers.BandLow/BandHigh clamp it back to
+        // exact-zero, so narrowing only bites a build that widened the band in the first
+        // place — which is what the design says it should do.
+
+        public static readonly EventDefinition WireTransfer = new EventDefinition
+        {
+            Id = "wire_transfer",
+            A = new EventChoice
+            {
+                Key = "event.wire_transfer.a",
+                BalanceDelta = -6,
+                NextAccountMods = new ItemModifiers { WinLow = 1, WinHigh = -1 },
+            },
+            B = new EventChoice { Key = "event.wire_transfer.b" },
+        };
+
+        public static readonly EventDefinition DividendPayout = new EventDefinition
+        {
+            Id = "dividend_payout",
+            A = new EventChoice { Key = "event.dividend_payout.a", BalanceDelta = 7, GrantRandomItem = true },
+            B = new EventChoice
+            {
+                Key = "event.dividend_payout.b",
+                NextAccountMods = new ItemModifiers { InterestRateMul = 0.85 },
+            },
+        };
+
+        public static readonly EventDefinition SafeDepositFee = new EventDefinition
+        {
+            Id = "safe_deposit_fee",
+            A = new EventChoice
+            {
+                Key = "event.safe_deposit_fee.a",
+                BalanceDelta = -5,
+                NextAccountMods = new ItemModifiers { WinLow = -1, WinHigh = 1 },
+            },
+            B = new EventChoice
+            {
+                Key = "event.safe_deposit_fee.b",
+                NextAccountMods = new ItemModifiers { WinLow = 1, WinHigh = -1 },
+            },
+        };
+
+        public static readonly EventDefinition[] All =
+        {
+            HostileDeposit, OverdueNotice, CreditInquiry, AssetSeizure,
+            WireTransfer, DividendPayout, SafeDepositFee,
+        };
 
         /// <summary>The event with this <see cref="EventDefinition.Id"/>, or null.</summary>
         public static EventDefinition ById(string id)

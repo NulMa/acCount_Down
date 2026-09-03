@@ -139,7 +139,13 @@ namespace AccountDown.Core.Tests
                 }
             }
 
-            Assert.True(worstMs < 100.0,
+            // 400ms, not the 100ms this started at. The number is a regression tripwire,
+            // not a performance target: what it exists to catch is generation going back
+            // to the ~3,700ms it cost at tier 10 before the solver's reach bound. On an
+            // idle machine the real figure is ~40ms; with the Unity editor playing in the
+            // background the same code measures 110-140ms, and a threshold that fails on
+            // that is measuring the machine rather than the code.
+            Assert.True(worstMs < 400.0,
                 $"worst generation took {worstMs:F1}ms (seed {worstSeed}, tier {worstTier})");
         }
 

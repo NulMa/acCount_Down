@@ -108,8 +108,16 @@ namespace AccountDown.Core
         /// <summary>Value split between Defensive (&lt;=) and Aggressive (&gt;) draw pools — the deck median.</summary>
         public int DrawThreshold => _threshold;
 
-        public int WinLow => _mods.WinLow;
-        public int WinHigh => _mods.WinHigh;
+        /// <summary>
+        /// The clamped win band, resolved once. The modifiers cannot change while an
+        /// account is live, and the solver reads this on every node of its search — so
+        /// it is a field, not a property that re-clamps a few million times.
+        /// </summary>
+        private readonly int _bandLow;
+        private readonly int _bandHigh;
+
+        public int WinLow => _bandLow;
+        public int WinHigh => _bandHigh;
 
         // ---- Stamps (Docs/도장_시스템_설계.md) ----
 
@@ -176,6 +184,8 @@ namespace AccountDown.Core
             _random = random ?? new SystemRandomSource();
             _mods = mods ?? new ItemModifiers();
             _threshold = Median(_config.DeckValues);
+            _bandLow = _mods.BandLow;
+            _bandHigh = _mods.BandHigh;
             _stamps = stamps != null ? new List<StampDefinition>(stamps) : new List<StampDefinition>();
 
             int deckSize = _config.DeckValues.Count;
@@ -197,6 +207,8 @@ namespace AccountDown.Core
             _random = source._random;
             _mods = source._mods;
             _threshold = source._threshold;
+            _bandLow = source._bandLow;
+            _bandHigh = source._bandHigh;
             _stamps = source._stamps;                             // immutable for the account: shared, not copied
             _usedStampMask = source._usedStampMask;
 
@@ -271,9 +283,9 @@ namespace AccountDown.Core
             if (TurnsLeft == 1 && _mods.LastTurnAutoDeduct > 0)
                 after -= _mods.LastTurnAutoDeduct;
 
-            if (after >= _mods.WinLow && after <= _mods.WinHigh)
+            if (after >= _bandLow && after <= _bandHigh)
                 return new PlayPreview(PlayOutcome.Win, after, 0);
-            if (after < _mods.WinLow)
+            if (after < _bandLow)
                 return new PlayPreview(PlayOutcome.Overshoot, after, 0);
 
             int interest = (int)Math.Ceiling(after * _config.InterestRate * _mods.InterestRateMul);
@@ -317,14 +329,14 @@ namespace AccountDown.Core
                 Balance -= _mods.LastTurnAutoDeduct;
 
             // Landing check happens BEFORE interest. Win band [WinLow, WinHigh].
-            if (Balance >= _mods.WinLow && Balance <= _mods.WinHigh)
+            if (Balance >= _bandLow && Balance <= _bandHigh)
             {
                 Status = GameStatus.Won;
                 Won?.Invoke();
                 return true;
             }
 
-            if (Balance < _mods.WinLow)
+            if (Balance < _bandLow)
             {
                 Status = GameStatus.LostOvershoot;
                 Overshoot?.Invoke();

@@ -17,6 +17,26 @@ namespace AccountDown.Core
         public double InterestRateMul = 1.0;
         public int LastTurnAutoDeduct;
 
+        /// <summary>
+        /// The win band as it is actually applied: <c>[BandLow, BandHigh]</c>, always
+        /// containing exact zero.
+        ///
+        /// Events are allowed to *narrow* the band (Wire Transfer, Safe Deposit Fee),
+        /// which they express as a positive <see cref="WinLow"/> or a negative
+        /// <see cref="WinHigh"/>. Composed against a build that never widened it, that
+        /// would invert the band — high below low — and then no balance at all satisfies
+        /// the landing check. The account is unwinnable, the generator rejects every
+        /// candidate, and its fallback ships one anyway. The whole fairness gate goes
+        /// quiet.
+        ///
+        /// Clamping here rather than while composing keeps it order-independent: a build
+        /// of +2 then −3 and one of −3 then +2 must mean the same thing.
+        /// </summary>
+        public int BandLow => WinLow < 0 ? WinLow : 0;
+
+        /// <inheritdoc cref="BandLow"/>
+        public int BandHigh => WinHigh > 0 ? WinHigh : 0;
+
         public void Apply(ItemDefinition item)
         {
             if (item == null) return;
