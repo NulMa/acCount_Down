@@ -246,6 +246,7 @@ ui.settings.bgm	음악
 ui.settings.sfx	효과음
 ui.settings.credits	크레딧
 ui.settings.ask_on_start	시작을 누르면 튜토리얼을 물어보기
+ui.settings.hand_cursor	개구리 손을 마우스 커서로 쓰기
 
 # --- 일시정지 ---
 ui.pause.title	일시정지

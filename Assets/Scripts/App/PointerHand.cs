@@ -16,11 +16,19 @@ namespace AccountDown.App
     [RequireComponent(typeof(RectTransform))]
     public sealed class PointerHand : MonoBehaviour
     {
-        [Tooltip("Hide the OS cursor while this hand stands in for it.")]
+        [Tooltip("Authoring switch: let this hand stand in for the OS cursor at all. " +
+                 "The player's own choice lives in CursorSettings and can override it off.")]
         [SerializeField] private bool hideSystemCursor = true;
 
         private RectTransform _rt;
         private Graphic[] _graphics;
+
+        /// <summary>
+        /// Whether the hand is standing in for the cursor right now. Both the scene's
+        /// intent and the player's setting have to agree — the setting can only turn the
+        /// costume off, never force it onto a scene that did not ask for it.
+        /// </summary>
+        private bool HandActive => hideSystemCursor && CursorSettings.UseHandCursor;
 
         private void Awake()
         {
@@ -38,16 +46,28 @@ namespace AccountDown.App
 
         private void OnEnable()
         {
-            if (hideSystemCursor && Mouse.current != null) Cursor.visible = false;
+            CursorSettings.Changed += OnCursorSettingChanged;
+            if (HandActive && Mouse.current != null) Cursor.visible = false;
         }
 
         private void OnDisable()
         {
+            CursorSettings.Changed -= OnCursorSettingChanged;
             Cursor.visible = true;
+        }
+
+        /// <summary>Turning the hand off mid-session must give the real cursor back at once.</summary>
+        private void OnCursorSettingChanged()
+        {
+            if (HandActive) return;
+            RestoreCursor();
+            SetHandVisible(false);
         }
 
         private void Update()
         {
+            if (!HandActive) { RestoreCursor(); SetHandVisible(false); return; }
+
             Mouse mouse = Mouse.current;
             if (mouse == null) { RestoreCursor(); return; }
 
@@ -59,7 +79,7 @@ namespace AccountDown.App
                           && p.x >= 0f && p.y >= 0f && p.x <= Screen.width && p.y <= Screen.height;
             if (!inside) { RestoreCursor(); SetHandVisible(false); return; }
 
-            if (hideSystemCursor) Cursor.visible = false;
+            Cursor.visible = false;
             SetHandVisible(true);
             // Overlay canvas: screen position maps straight to RectTransform.position.
             _rt.position = p;

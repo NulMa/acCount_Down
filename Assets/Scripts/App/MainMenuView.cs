@@ -51,6 +51,8 @@ namespace AccountDown.App
         [SerializeField] private Toggle askOnStartToggle;
         [SerializeField] private Slider bgmSlider;
         [SerializeField] private Slider sfxSlider;
+        [Tooltip("Optional. Off gives the player their own OS cursor back (S-11).")]
+        [SerializeField] private Toggle handCursorToggle;
         [SerializeField] private Button settingsBackButton;
 
         [Header("Ascension")]
@@ -94,6 +96,8 @@ namespace AccountDown.App
 
             if (settingsBackButton != null) settingsBackButton.onClick.AddListener(CloseSettings);
             if (askOnStartToggle != null) askOnStartToggle.onValueChanged.AddListener(OnAskOnStartChanged);
+            if (handCursorToggle != null)
+                handCursorToggle.onValueChanged.AddListener(v => CursorSettings.UseHandCursor = v);
 
             if (creditsButton != null) creditsButton.onClick.AddListener(OpenCredits);
             if (creditsBackButton != null) creditsBackButton.onClick.AddListener(CloseCredits);
@@ -200,6 +204,8 @@ namespace AccountDown.App
         {
             if (settingsPanel == null) return;
             if (askOnStartToggle != null) askOnStartToggle.isOn = ShouldAsk;
+            if (handCursorToggle != null)
+                handCursorToggle.SetIsOnWithoutNotify(CursorSettings.UseHandCursor);
             if (bgmSlider != null) bgmSlider.SetValueWithoutNotify(SoundSettings.Bgm);
             if (sfxSlider != null) sfxSlider.SetValueWithoutNotify(SoundSettings.Sfx);
             settingsPanel.SetActive(true);
