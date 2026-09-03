@@ -32,6 +32,7 @@ namespace AccountDown.App
         private Action<int, bool> _onHover;
         private int _index;
         private CanvasGroup _group;
+        private HudHoverRaise _raise;
         private Color _labelBase;
         private bool _highlighted;
         private bool _armed;
@@ -44,6 +45,7 @@ namespace AccountDown.App
             // touch has to preview first (see OnPointerClick).
             _group = GetComponent<CanvasGroup>();
             if (_group == null) _group = gameObject.AddComponent<CanvasGroup>();
+            _raise = GetComponent<HudHoverRaise>();   // optional; the hand slots have one
             if (label != null) _labelBase = label.color;
             HidePreview();
         }
@@ -72,7 +74,9 @@ namespace AccountDown.App
             if (_group != null) _group.alpha = interactable ? 1f : 0.4f;
             // Hard-reset the spotlight (guarded SetHighlight would no-op from a stale pop).
             _highlighted = false;
-            _armed = false;
+            // Through SetArmed, so a slot that was armed and then played does not come
+            // back holding the envelope up for whatever card lands in it next.
+            SetArmed(false);
             _scaleTween?.Kill();
             transform.localScale = Vector3.one;
             if (label != null) label.color = stamped ? stampedColor : _labelBase;
@@ -100,7 +104,7 @@ namespace AccountDown.App
             _onClick = null;
             _onArm = null;
             _onHover = null;
-            _armed = false;
+            SetArmed(false);
             SetHighlight(false);
             if (_group != null) _group.alpha = 1f;
             HidePreview();
@@ -131,37 +135,27 @@ namespace AccountDown.App
             if (eventData.button != PointerEventData.InputButton.Left) return;
             if (button != null && !button.interactable) return;
 
-            if (!IsTouch(eventData) || _armed) { _onClick?.Invoke(_index); return; }
+            // PointerKind owns this test — see the note there on why reading pointerId
+            // instead is what made the board demand two clicks to play a card.
+            if (!PointerKind.IsTouch(eventData) || _armed) { _onClick?.Invoke(_index); return; }
 
             _onArm?.Invoke(_index);
         }
 
         /// <summary>
-        /// Whether this click came from a finger.
+        /// Mark this card as the one a second tap would play. It gets no glow of its own:
+        /// the board leaves this card's preview label up while it is armed, and that
+        /// label — the number the player is deciding on — is the clearer signal.
         ///
-        /// Not <c>pointerId >= 0</c>. That is the legacy StandaloneInputModule convention,
-        /// where the mouse owns ids -1..-3; this project drives uGUI through
-        /// InputSystemUIInputModule, which hands the mouse a non-negative id like anything
-        /// else. Reading the id there classifies every mouse click as a tap, which is what
-        /// made the board demand two clicks to play a card.
-        ///
-        /// The Input System reports the real device on its own event type; the id check
-        /// stays only as a fallback for a scene wired to the legacy module.
+        /// It does hold the envelope up, though. The hand rests tucked under the desk
+        /// edge and only peeks on hover, which a finger cannot do; without this the armed
+        /// card slides back out of sight the instant it is armed.
         /// </summary>
-        private static bool IsTouch(PointerEventData eventData)
+        public void SetArmed(bool on)
         {
-            if (eventData is UnityEngine.InputSystem.UI.ExtendedPointerEventData ext)
-                return ext.pointerType == UnityEngine.InputSystem.UI.UIPointerType.Touch;
-            return eventData.pointerId >= 0;
+            _armed = on;
+            if (_raise != null) _raise.SetHeld(on);
         }
-
-        /// <summary>
-        /// Mark this card as the one a second tap would play. Deliberately has no visual
-        /// of its own: the board leaves this card's preview label up while it is armed,
-        /// and that label — the number the player is deciding on — is the clearer signal
-        /// than any extra glow would be.
-        /// </summary>
-        public void SetArmed(bool on) => _armed = on;
 
         /// <summary>Show the consequence of playing this card.</summary>
         public void ShowPreview(string text, Color color)

@@ -22,6 +22,9 @@ namespace AccountDown.App
         private RectTransform _rt;
         private float _restY;
         private bool _hovered;
+        private bool _held;
+
+        private bool Up => _hovered || _held;
 
         private void Awake()
         {
@@ -29,22 +32,39 @@ namespace AccountDown.App
             _restY = _rt.anchoredPosition.y;
         }
 
-        /// <summary>Update the resting height (call from the hand layout). Snaps there if not hovered.</summary>
+        /// <summary>Update the resting height (call from the hand layout). Snaps there if it is down.</summary>
         public void SetRestY(float y)
         {
             _restY = y;
-            if (!_hovered) _rt.anchoredPosition = new Vector2(_rt.anchoredPosition.x, y);
+            if (!Up) _rt.anchoredPosition = new Vector2(_rt.anchoredPosition.x, y);
+        }
+
+        /// <summary>
+        /// Hold the prop up independently of the pointer. Touch uses this: a tap raises
+        /// the envelope and the raise has to survive the pointer-exit that arrives in the
+        /// same tap, or the card drops back under the desk edge while the player is still
+        /// reading the preview they just asked for.
+        /// </summary>
+        public void SetHeld(bool on)
+        {
+            if (_held == on) return;
+            _held = on;
+            Slide(Up ? _restY + raiseBy : _restY);
         }
 
         public void OnPointerEnter(PointerEventData e)
         {
+            // A finger fires enter and exit inside one tap; SetHeld carries the raise there.
+            if (PointerKind.IsTouch(e)) return;
             _hovered = true;
             Slide(_restY + raiseBy);
         }
 
         public void OnPointerExit(PointerEventData e)
         {
+            if (PointerKind.IsTouch(e)) return;
             _hovered = false;
+            if (_held) return;
             Slide(_restY);
         }
 
