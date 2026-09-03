@@ -1,3 +1,4 @@
+using AccountDown.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -25,6 +26,9 @@ namespace AccountDown.App
         /// <summary>Resume the stored run instead of rolling a new seed.</summary>
         public const int ModeContinue = 2;
 
+        /// <summary>Ascension level the next run starts at. Read once by the board.</summary>
+        public const string AscensionKey = "acd.ascension.selected";
+
         [Header("Scene")]
         [SerializeField] private string gameSceneName = "Game";
 
@@ -48,6 +52,13 @@ namespace AccountDown.App
         [SerializeField] private Slider bgmSlider;
         [SerializeField] private Slider sfxSlider;
         [SerializeField] private Button settingsBackButton;
+
+        [Header("Ascension")]
+        [Tooltip("Optional. The whole row hides itself until a run has been cleared.")]
+        [SerializeField] private GameObject ascensionRow;
+        [SerializeField] private TMPro.TMP_Text ascensionLabel;
+        [SerializeField] private Button ascensionDownButton;
+        [SerializeField] private Button ascensionUpButton;
 
         [Header("Credits")]
         [SerializeField] private Button creditsButton;
@@ -93,6 +104,54 @@ namespace AccountDown.App
 
             if (tutorialPrompt != null) tutorialPrompt.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(false);
+
+            if (ascensionDownButton != null) ascensionDownButton.onClick.AddListener(() => StepAscension(-1));
+            if (ascensionUpButton != null) ascensionUpButton.onClick.AddListener(() => StepAscension(+1));
+            RefreshAscension();
+        }
+
+        /// <summary>
+        /// The difficulty picker stays hidden until there is a choice to make.
+        ///
+        /// A first-time player has nothing unlocked, so a row reading "승급 0 ◀ ▶" with
+        /// both arrows dead would only raise a question the game cannot answer yet. It
+        /// appears the moment clearing a run opens the next rung.
+        /// </summary>
+        private void RefreshAscension()
+        {
+            int unlocked = MetaProgress.HighestUnlocked;
+            bool show = unlocked > Ascension.None;
+
+            if (ascensionRow != null) ascensionRow.SetActive(show);
+            if (!show)
+            {
+                // Nothing unlocked means nothing to choose; make sure a stale preference
+                // cannot start a run above what the player has earned.
+                PlayerPrefs.SetInt(AscensionKey, Ascension.None);
+                return;
+            }
+
+            int selected = Mathf.Clamp(
+                PlayerPrefs.GetInt(AscensionKey, Ascension.None),
+                Ascension.None, unlocked);
+            PlayerPrefs.SetInt(AscensionKey, selected);
+
+            if (ascensionLabel != null)
+                ascensionLabel.text = Loc.T("ui.menu.ascension", selected);
+            if (ascensionDownButton != null)
+                ascensionDownButton.interactable = selected > Ascension.None;
+            if (ascensionUpButton != null)
+                ascensionUpButton.interactable = selected < unlocked;
+        }
+
+        private void StepAscension(int delta)
+        {
+            int unlocked = MetaProgress.HighestUnlocked;
+            int next = Mathf.Clamp(PlayerPrefs.GetInt(AscensionKey, 0) + delta,
+                                   Ascension.None, unlocked);
+            PlayerPrefs.SetInt(AscensionKey, next);
+            PlayerPrefs.Save();
+            RefreshAscension();
         }
 
         private static void Bind(Slider slider, float value, UnityEngine.Events.UnityAction<float> onChanged)

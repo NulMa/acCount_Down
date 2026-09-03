@@ -228,6 +228,7 @@ ui.menu.start	시작
 ui.menu.continue	이어하기
 ui.menu.settings	설정
 ui.menu.quit	종료
+ui.menu.ascension	승급 {0}
 ui.menu.tagline	Burn a dirty account down to exactly zero. Before the countdown gets there first.
 ui.menu.credits_title	크레딧
 ui.menu.credits_body	font: neodgm — Eunbin Jeong/Dalgona (OFL)   ·   sfx: Kenney + Pixabay (CC0)   ·   paper: ambientCG (CC0)   ·   music: Kevin MacLeod, incompetech.com (CC-BY)\nGMTK Jam 2026 — no generative AI assets   ·   mouse only

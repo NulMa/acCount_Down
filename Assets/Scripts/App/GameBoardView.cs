@@ -332,7 +332,12 @@ namespace AccountDown.App
                 // they were promised.
                 int seed = resumed?.MasterSeed
                            ?? (masterSeed != 0 ? masterSeed : Random.Range(1, int.MaxValue));
-                _run = new RunManager(seed, auditsPerRun, accountsPerAudit);
+                // A resumed-but-unstarted save keeps its own level; otherwise take what
+                // the title screen selected, clamped to what has actually been unlocked.
+                int ascension = resumed?.AscensionLevel
+                                ?? Mathf.Min(PlayerPrefs.GetInt(MainMenuView.AscensionKey, Ascension.None),
+                                             MetaProgress.HighestUnlocked);
+                _run = new RunManager(seed, auditsPerRun, accountsPerAudit, ascension);
                 LoadCurrentAccount();       // show account 1 behind the offer
                 BeginIntermission(false);   // ...then pick a starting core (no event, no advance)
                 return;
@@ -701,6 +706,8 @@ namespace AccountDown.App
                     SetButton(ButtonAction.NewRun);
                     RunSaveStore.Clear();   // a finished run is not something to resume into
                     RunTelemetry.EndRun(true);
+                    // Clearing a level opens the next rung — the reason to start again.
+                    MetaProgress.RecordCleared(_run.AscensionLevel);
                 }
                 else if (_run.AtAuditEnd)   // last account of an audit (not the last audit)
                 {
