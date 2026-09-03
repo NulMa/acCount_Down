@@ -25,15 +25,10 @@ namespace AccountDown.App
         [Tooltip("0 = fresh random run each launch; non-zero = reproducible run.")]
         [SerializeField] private int masterSeed = 0;
 
-        [Header("Single-level source (used when Use Generated Run is off)")]
+        [Header("Fixed account (debugging — turn Use Generated Run off to reach it)")]
+        [Tooltip("One hand-authored account, played on its own. For reproducing a bug " +
+                 "without fighting the generator; it is checked against the solver on load.")]
         [SerializeField] private AccountDown.Data.AccountDefinition account;
-
-        [Header("Inline config (fallback when no run and no AccountDefinition)")]
-        [SerializeField] private int initialBalance = 100;
-        [SerializeField] private float interestRate = 0.10f;
-        [SerializeField] private int turns = 6;
-        [SerializeField] private int handSize = 5;
-        [SerializeField] private int[] deckValues = { 7, 13, 20, 5, 11, 17, 3, 9, 25, 15, 8, 4 };
 
         [Header("UI references — wire in scene")]
         [SerializeField] private TMP_Text balanceText;
@@ -381,6 +376,15 @@ namespace AccountDown.App
                 RunSaveStore.Save(_run);
         }
 
+        /// <summary>
+        /// Which account to play. The run is the real answer; the rest are for debugging.
+        ///
+        /// Every branch here has to yield a clearable account, because that promise is
+        /// what the whole generator exists to keep — a board that can hand out an
+        /// unwinnable puzzle through a side door makes the fairness gate decorative. The
+        /// run and the tutorial are verified by construction; the two below are not, so
+        /// they are checked here.
+        /// </summary>
         private AccountConfig ResolveConfig()
         {
             if (_tutorial) return TutorialAccount();
@@ -389,8 +393,23 @@ namespace AccountDown.App
                 AccountConfig generated = _run.CurrentAccount();
                 if (generated != null) return generated;
             }
-            if (account != null) return account.ToConfig();
-            return new AccountConfig(initialBalance, interestRate, turns, handSize, deckValues);
+
+            if (account != null)
+            {
+                AccountConfig authored = account.ToConfig();
+                // Hand-authored numbers are exactly where an unclearable account creeps
+                // in: nothing regenerates them when the rules move under their feet.
+                if (!AccountSolver.IsSolvable(authored, null))
+                    Debug.LogError($"[acd] AccountDefinition '{account.name}' cannot be cleared " +
+                                   "under the current rules. Playing it anyway — fix the asset.", account);
+                return authored;
+            }
+
+            // No run and no asset: the board is misconfigured. Generating is better than
+            // the hardcoded numbers that used to live here, because the generator only
+            // returns accounts it has verified — a silent fallback that is also solvable.
+            Debug.LogWarning("[acd] No run and no AccountDefinition; generating a stand-in account.", this);
+            return AccountGenerator.Generate(1, 0);
         }
 
         private void BindSession(AccountConfig config)
