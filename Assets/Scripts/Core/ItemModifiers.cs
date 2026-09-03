@@ -18,6 +18,16 @@ namespace AccountDown.Core
         public int LastTurnAutoDeduct;
 
         /// <summary>
+        /// Change to the discards allowed per account. Negative takes them away.
+        ///
+        /// Solver-exempt by construction: AccountSolver only ever plays cards, never
+        /// discards, so its winning line does not depend on this. That makes it a
+        /// difficulty lever that cannot render an account unclearable — unlike turns or
+        /// starting balance, which the generator has to absorb.
+        /// </summary>
+        public int DiscardDelta;
+
+        /// <summary>
         /// The win band as it is actually applied: <c>[BandLow, BandHigh]</c>, always
         /// containing exact zero.
         ///
@@ -60,6 +70,7 @@ namespace AccountDown.Core
             TurnsDelta = TurnsDelta,
             InterestRateMul = InterestRateMul,
             LastTurnAutoDeduct = LastTurnAutoDeduct,
+            DiscardDelta = DiscardDelta,
         };
 
         public static ItemModifiers From(IEnumerable<ItemDefinition> items)
@@ -91,6 +102,7 @@ namespace AccountDown.Core
                 TurnsDelta = TurnsDelta + other.TurnsDelta,
                 InterestRateMul = InterestRateMul + other.InterestRateMul - 1.0,  // additive (subtract one base ×1)
                 LastTurnAutoDeduct = LastTurnAutoDeduct + other.LastTurnAutoDeduct,
+                DiscardDelta = DiscardDelta + other.DiscardDelta,
             };
         }
     }

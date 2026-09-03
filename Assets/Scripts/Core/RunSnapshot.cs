@@ -44,6 +44,13 @@ namespace AccountDown.Core
         /// </summary>
         public string[] StampIds = Array.Empty<string>();
 
+        /// <summary>
+        /// Difficulty tier the run is being played at. Part of the loadout the generator
+        /// sees, so a resume that forgot it would rebuild the rest of the run easier than
+        /// the one the player took on.
+        /// </summary>
+        public int AscensionLevel;
+
         /// <summary>Events already shown, so a resumed run keeps drawing without repeats.</summary>
         public string[] SeenEventIds = Array.Empty<string>();
 
@@ -83,6 +90,7 @@ namespace AccountDown.Core
             // A zero-filled blob would otherwise restore a run whose interest is
             // permanently multiplied by nothing.
             if (PersistentInterestMul <= 0.0) return false;
+            if (AscensionLevel < Ascension.None || AscensionLevel > Ascension.MaxLevel) return false;
             return true;
         }
     }

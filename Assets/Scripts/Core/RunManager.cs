@@ -86,13 +86,23 @@ namespace AccountDown.Core
             {
                 ItemModifiers m = ItemModifiers.From(_items);
                 m.InterestRateMul *= _persistentInterestMul;
-                return m;
+                // Ascension rides along with the build, so the generator verifies every
+                // account under it — a harder ladder still cannot produce a dead run.
+                return m.Plus(Ascension.ModifiersFor(AscensionLevel));
             }
         }
 
-        public RunManager(int masterSeed, int auditsPerRun = 3, int accountsPerAudit = 5)
+        /// <summary>
+        /// Difficulty tier this run is being played at. Fixed for the run's lifetime —
+        /// it is chosen before the first account and shapes every one of them.
+        /// </summary>
+        public int AscensionLevel { get; private set; }
+
+        public RunManager(int masterSeed, int auditsPerRun = 3, int accountsPerAudit = 5,
+                          int ascension = Ascension.None)
         {
             _masterSeed = masterSeed;
+            AscensionLevel = Ascension.Clamp(ascension);
             if (auditsPerRun < 1) auditsPerRun = 1;
             if (accountsPerAudit < 1) accountsPerAudit = 1;
             AccountsPerAudit = accountsPerAudit;
@@ -126,6 +136,7 @@ namespace AccountDown.Core
             for (int i = 0; i < _stamps.Count; i++) stampIds[i] = _stamps[i].Id;
             snap.StampIds = stampIds;
 
+            snap.AscensionLevel = AscensionLevel;
             snap.SeenEventIds = _seenEvents.ToArray();
             snap.PersistentInterestMul = _persistentInterestMul;
 
@@ -153,7 +164,8 @@ namespace AccountDown.Core
         {
             if (snap == null || !snap.IsValid()) return null;
 
-            var run = new RunManager(snap.MasterSeed, snap.AuditsPerRun, snap.AccountsPerAudit);
+            var run = new RunManager(snap.MasterSeed, snap.AuditsPerRun, snap.AccountsPerAudit,
+                                     snap.AscensionLevel);
             run.AccountIndex = snap.AccountIndex;
 
             if (snap.ItemIds != null)
@@ -170,7 +182,7 @@ namespace AccountDown.Core
                     // Same tolerance as cores: a stamp cut in a patch is dropped rather
                     // than failing the load. The cap is honoured so a hand-edited save
                     // cannot restore a run with more slots than the game allows.
-                    if (stamp != null && run._stamps.Count < MaxStamps) run._stamps.Add(stamp);
+                    if (stamp != null && run._stamps.Count < run.StampSlots) run._stamps.Add(stamp);
                 }
 
             if (snap.SeenEventIds != null)
@@ -291,7 +303,20 @@ namespace AccountDown.Core
         /// <summary>The stamps carried into each account, refreshed for every one of them.</summary>
         public IReadOnlyList<StampDefinition> Stamps => _stamps;
 
-        public bool StampSlotsFull => _stamps.Count >= MaxStamps;
+        /// <summary>
+        /// Slots this run actually has. Ascension takes them away — the one difficulty
+        /// lever that cannot reach account generation, since stamps are solver-exempt.
+        /// </summary>
+        public int StampSlots
+        {
+            get
+            {
+                int n = MaxStamps + Ascension.StampSlotDeltaFor(AscensionLevel);
+                return n < 1 ? 1 : n;
+            }
+        }
+
+        public bool StampSlotsFull => _stamps.Count >= StampSlots;
 
         public bool OwnsStamp(StampDefinition stamp)
         {

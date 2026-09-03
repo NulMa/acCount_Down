@@ -59,7 +59,7 @@ namespace AccountDown.Core
         /// </summary>
         public static AccountConfig Generate(int seed, int tier, ItemModifiers mods,
                                              IReadOnlyList<StampDefinition> stamps = null)
-            => Generate(seed, ForTier(tier), mods, 1.0, 0, stamps);
+            => Generate(seed, tier, mods, 1.0, 0, stamps);   // via the tier-retreating overload
 
         /// <summary>
         /// As above, additionally scaling/shifting the sampled starting balance
@@ -68,7 +68,28 @@ namespace AccountDown.Core
         /// </summary>
         public static AccountConfig Generate(int seed, int tier, ItemModifiers mods, double balanceMul, int balanceDelta,
                                              IReadOnlyList<StampDefinition> stamps = null)
-            => Generate(seed, ForTier(tier), mods, balanceMul, balanceDelta, stamps);
+        {
+            // Retreat down the tiers rather than ship a dead account.
+            //
+            // The attempt-bounded search below can run out: under a harsh enough loadout
+            // — a heavy build, a punishing event, a high ascension — solvable accounts at
+            // this tier get rare, and its last-resort return hands back whatever it tried
+            // last, which may not be clearable at all. That is the one thing the whole
+            // fairness gate exists to prevent, and it fails silently: the player just
+            // meets an account they cannot win and assumes they misplayed.
+            //
+            // Backing off a tier is the honest failure. An easier account than the ramp
+            // asked for is a far smaller problem than an impossible one, and by tier 0 the
+            // numbers are small enough that any loadout can clear them.
+            for (int t = tier < 0 ? 0 : tier; t >= 0; t--)
+            {
+                AccountConfig cfg = Generate(seed, ForTier(t), mods, balanceMul, balanceDelta, stamps);
+                if (cfg != null && AccountSolver.IsSolvable(cfg, mods)) return cfg;
+            }
+
+            // Nothing at any tier survived the balance adjustment, so drop that too.
+            return Generate(seed, ForTier(0), mods, 1.0, 0, stamps);
+        }
 
         /// <summary>
         /// Generate a solvable account for <paramref name="seed"/>. Returns null only

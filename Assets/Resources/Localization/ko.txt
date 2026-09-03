@@ -257,7 +257,6 @@ ui.board.menu	메뉴
 ui.board.subtitle	카운트다운이 0이 되기 전에 계좌를 정확히 0으로 태워라.
 ui.board.balance_label	잔액
 ui.board.countdown_label	남은 턴
-ui.board.preview_header	다음 차례
 ui.board.deck_header	덱 - 남은 카드
 ui.board.offer_title	코어 선택
 ui.board.stamp_offer_title	도장 선택

@@ -169,9 +169,12 @@ namespace AccountDown.Core
             return CanUseStamp(stamp, handIndex) ? stamp.Apply(face) : face;
         }
 
-        public int DiscardsLeftThisAccount => Math.Max(0, MaxDiscardsPerAccount - _discardsThisAccount);
+        /// <summary>Discards this account allows, after any modifier.</summary>
+        public int DiscardAllowance => Math.Max(0, MaxDiscardsPerAccount + _mods.DiscardDelta);
+
+        public int DiscardsLeftThisAccount => Math.Max(0, DiscardAllowance - _discardsThisAccount);
         public bool CanDiscard => Status == GameStatus.Playing && _discardsThisTurn < 1
-            && _discardsThisAccount < MaxDiscardsPerAccount && _hand.Count > 0;
+            && _discardsThisAccount < DiscardAllowance && _hand.Count > 0;
 
         public int ProjectedInterest => (int)Math.Ceiling(Balance * _config.InterestRate * _mods.InterestRateMul);
 
