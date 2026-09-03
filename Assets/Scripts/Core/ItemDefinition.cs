@@ -35,6 +35,29 @@ namespace AccountDown.Core
         /// set is the one that needs no new engine surface at all.
         /// </summary>
         public bool ResolvesToRandomItem;
+
+        /// <summary>
+        /// Interest multipliers for a core that gambles once per account: the first on a
+        /// good roll, the second on a bad one. Both zero means this is not a gamble.
+        ///
+        /// The flip lands at the account boundary, before generation, so the generator
+        /// verifies the account against whichever side came up — class A in
+        /// Docs/무작위_효과_검증.md. The original design flipped every *turn*, which
+        /// nothing could verify and which is also noise a planning puzzle cannot use:
+        /// one roll per account makes the whole account fast or slow, and that is
+        /// something a player can actually play around.
+        ///
+        /// These stay out of <see cref="InterestRateMul"/> deliberately. That field feeds
+        /// <see cref="ItemModifiers"/>, which the solver consumes, and which must never
+        /// hold anything still undecided.
+        /// </summary>
+        public double CoinFlipGoodMul;
+
+        /// <inheritdoc cref="CoinFlipGoodMul"/>
+        public double CoinFlipBadMul;
+
+        /// <summary>True if this core re-rolls its interest weight for every account.</summary>
+        public bool IsCoinFlip => CoinFlipBadMul > 0.0;
     }
 
     /// <summary>The jam MVP item set (deterministic, solver-verifiable).</summary>
@@ -115,7 +138,24 @@ namespace AccountDown.Core
         };
 
         /// <summary>
-        /// Aitem 15. Gambles a pick against the pool instead of choosing from it.
+        /// Item 14. The one core whose weight is not the same twice: every account it
+        /// re-rolls, and the account is generated knowing which way it fell.
+        ///
+        /// The bad side is ×1.5, not the ×2.0 the design asked for, and that is measured
+        /// rather than cautious. Over 900 accounts ×2.0 forced the generator's tier
+        /// retreat 41 times — it could not find a deck that cleared a doubled rate at the
+        /// tier the ramp wanted, so it handed back easier accounts. A gamble that makes
+        /// the game quietly *easier* when it goes against you is broken, not exciting.
+        /// ×1.5 measured zero retreats. See Docs/무작위_효과_검증.md §5.
+        /// </summary>
+        public static readonly ItemDefinition BackAlleyDice = new ItemDefinition
+        {
+            Id = "back_alley_dice",
+            CoinFlipGoodMul = 0.5, CoinFlipBadMul = 1.5,
+        };
+
+        /// <summary>
+        /// Item 15. Gambles a pick against the pool instead of choosing from it.
         /// Deliberately outside <see cref="All"/>: it is what a mystery resolves *from*,
         /// so leaving it out is what stops an envelope from ever resolving into another
         /// envelope, and stops a save from ever naming one.
@@ -130,16 +170,33 @@ namespace AccountDown.Core
         public static readonly ItemDefinition[] All =
         {
             LaundryMachine, Overdraft, CreditLine, LateFee, StandingOrder,
-            RoundingError, GracePeriod, DirectDebit, SilentPartner, FastHands, NervousTeller, CreativeAccounting
+            RoundingError, GracePeriod, DirectDebit, SilentPartner, FastHands, NervousTeller,
+            CreativeAccounting, BackAlleyDice
         };
 
         /// <summary>What an item node can put on the table: the cores, plus the gamble.</summary>
         public static readonly ItemDefinition[] Offerable =
         {
             LaundryMachine, Overdraft, CreditLine, LateFee, StandingOrder,
-            RoundingError, GracePeriod, DirectDebit, SilentPartner, FastHands, NervousTeller, CreativeAccounting,
-            MysteryEnvelope
+            RoundingError, GracePeriod, DirectDebit, SilentPartner, FastHands, NervousTeller,
+            CreativeAccounting, BackAlleyDice, MysteryEnvelope
         };
+
+        /// <summary>
+        /// Stable position of a core in <see cref="All"/>, or -1.
+        ///
+        /// Used to seed per-item rolls. Deliberately not <c>Id.GetHashCode()</c>: string
+        /// hashing is randomised per process on .NET Core, so a run would roll different
+        /// numbers after a restart and a resumed save would rebuild different accounts.
+        /// The stamp layer already hit exactly this.
+        /// </summary>
+        public static int IndexOf(ItemDefinition item)
+        {
+            if (item == null) return -1;
+            for (int i = 0; i < All.Length; i++)
+                if (All[i].Id == item.Id) return i;
+            return -1;
+        }
 
         /// <summary>
         /// The item with this <see cref="ItemDefinition.Id"/>, or null if none matches.

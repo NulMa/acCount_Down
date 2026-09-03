@@ -977,10 +977,11 @@ namespace AccountDown.App
 
         private static string DescribeItem(ItemDefinition it)
         {
-            // The gamble has no numbers to summarise — EffectSummary reads the modifier
-            // fields, and its whole point is that it has none until it is opened. Its
-            // rule is written out instead, or the card would come up blank.
-            string effect = it.ResolvesToRandomItem
+            // A gamble has no numbers to summarise — EffectSummary reads the modifier
+            // fields, and the whole point of these two is that the fields are empty until
+            // something is rolled. Their rule is written out instead, or the card would
+            // come up blank.
+            string effect = it.ResolvesToRandomItem || it.IsCoinFlip
                 ? Loc.T("item." + it.Id + ".effect")
                 : EffectSummary(it);
             return string.IsNullOrEmpty(it.Flavor) ? effect : effect + "\n\n" + it.Flavor;

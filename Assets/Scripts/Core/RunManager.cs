@@ -86,10 +86,35 @@ namespace AccountDown.Core
             {
                 ItemModifiers m = ItemModifiers.From(_items);
                 m.InterestRateMul *= _persistentInterestMul;
+
+                // A gambling core settles here, which is what makes it safe: this is the
+                // loadout the generator verifies the account against, so whichever way
+                // the coin fell is a fact before the account exists. Additively, matching
+                // how every other interest core stacks.
+                foreach (ItemDefinition it in _items)
+                    if (it.IsCoinFlip)
+                        m.InterestRateMul += (CoinFlipWon(it) ? it.CoinFlipGoodMul : it.CoinFlipBadMul) - 1.0;
+
                 // Ascension rides along with the build, so the generator verifies every
                 // account under it — a harder ladder still cannot produce a dead run.
                 return m.Plus(Ascension.ModifiersFor(AscensionLevel));
             }
+        }
+
+        /// <summary>
+        /// Which way <paramref name="item"/>'s coin fell for the current account.
+        ///
+        /// A pure function of the run seed, the account, and the core's stable position —
+        /// so <see cref="Loadout"/> stays a property that answers the same thing however
+        /// many times it is read, and a resumed run re-rolls the same accounts. Nothing
+        /// about the flip is stored, which is why <see cref="RunSnapshot"/> gained no
+        /// field for it.
+        /// </summary>
+        public bool CoinFlipWon(ItemDefinition item)
+        {
+            if (item == null || !item.IsCoinFlip) return false;
+            int stream = Combine(_masterSeed, 3000 + AccountIndex * 32 + ItemLibrary.IndexOf(item));
+            return (new Random(stream).Next(2) == 0);
         }
 
         /// <summary>
@@ -455,11 +480,7 @@ namespace AccountDown.Core
             _pendingBalanceMul = choice.BalanceMul;
             _pendingBalanceDelta = choice.BalanceDelta;
             _pendingMods = choice.NextAccountMods;
-            if (choice.GrantRandomItem)
-            {
-                var offer = OfferItems(1);
-                if (offer.Count > 0) AddItem(offer[0]);
-            }
+            if (choice.GrantRandomItem) AddItem(GrantableItem());
 
             // Pledging away a core. Deterministic pick off the same seed as everything
             // else, and a no-op on an empty build — the choice is still offered there,
@@ -472,6 +493,26 @@ namespace AccountDown.Core
 
             if (choice.PersistentInterestMul > 0.0 && choice.PersistentInterestMul != 1.0)
                 _persistentInterestMul *= choice.PersistentInterestMul;
+        }
+
+        /// <summary>
+        /// A core an event may hand over, or null when the build already holds them all.
+        ///
+        /// Deterministic cores only. A grant is compensation for a branch the player took
+        /// without knowing what was behind it, so what comes back has to be legible —
+        /// paying run-long interest for the Guarantor's core and *then* discovering it
+        /// re-rolls the interest every account is two surprises stacked on one stat. A
+        /// gamble is something you choose off the table, not something handed to you.
+        /// </summary>
+        private ItemDefinition GrantableItem()
+        {
+            var pool = new List<ItemDefinition>();
+            foreach (ItemDefinition it in ItemLibrary.All)
+                if (!it.IsCoinFlip && !it.ResolvesToRandomItem && !Owns(it)) pool.Add(it);
+            if (pool.Count == 0) return null;
+
+            var rng = new Random(Combine(_masterSeed, 5000 + AccountIndex));
+            return pool[rng.Next(pool.Count)];
         }
 
         /// <summary>Advance to the next account. Call after the current account is won.</summary>
