@@ -271,8 +271,14 @@ namespace AccountDown.Core
         public IReadOnlyList<ItemDefinition> OfferItems(int count)
         {
             var pool = new List<ItemDefinition>();
-            foreach (ItemDefinition it in ItemLibrary.All)
+            foreach (ItemDefinition it in ItemLibrary.Offerable)
+            {
+                // The gamble is never "owned", so Owns can't keep it off the table. It
+                // belongs there only while there is still something to win — an envelope
+                // offered over an empty pool is a pick that does nothing.
+                if (it.ResolvesToRandomItem) { if (UnownedCount() > 1) pool.Add(it); continue; }
                 if (!Owns(it)) pool.Add(it);
+            }
 
             var rng = new Random(Combine(_masterSeed, 1000 + AccountIndex));
             for (int i = pool.Count - 1; i > 0; i--)
@@ -292,10 +298,46 @@ namespace AccountDown.Core
             return false;
         }
 
-        /// <summary>Equip an item (extends the build for the rest of the run).</summary>
+        private int UnownedCount()
+        {
+            int n = 0;
+            foreach (ItemDefinition it in ItemLibrary.All)
+                if (!Owns(it)) n++;
+            return n;
+        }
+
+        /// <summary>
+        /// Equip an item (extends the build for the rest of the run).
+        ///
+        /// A mystery envelope resolves here rather than being kept, so what lands in the
+        /// build — and therefore in the save — is always a real core. The run needs no
+        /// extra state to remember a roll it already spent.
+        /// </summary>
         public void AddItem(ItemDefinition item)
         {
+            if (item == null) return;
+            if (item.ResolvesToRandomItem) item = RollMysteryItem();
             if (item != null) _items.Add(item);
+        }
+
+        /// <summary>
+        /// The core a mystery envelope turns into, or null when the pool is exhausted.
+        ///
+        /// Derived from the run seed and the position it was opened at, so a resumed run
+        /// re-rolls the same core. That is why the snapshot needs no new field: the roll
+        /// is reproducible, and the core it produced was written into ItemIds anyway.
+        /// </summary>
+        private ItemDefinition RollMysteryItem()
+        {
+            var pool = new List<ItemDefinition>();
+            foreach (ItemDefinition it in ItemLibrary.All)
+                if (!Owns(it)) pool.Add(it);
+            if (pool.Count == 0) return null;
+
+            // A stream of its own — sharing the offer's would tie which core comes out to
+            // where the envelope happened to sit on the table.
+            var rng = new Random(Combine(_masterSeed, 2000 + AccountIndex));
+            return pool[rng.Next(pool.Count)];
         }
 
         // ---- Stamps ----

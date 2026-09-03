@@ -23,6 +23,18 @@ namespace AccountDown.Core
         public int TurnsDelta;
         public double InterestRateMul = 1.0;
         public int LastTurnAutoDeduct;   // forced subtraction on the final turn
+
+        /// <summary>
+        /// This is not a core you keep — it is a pick that resolves into one.
+        ///
+        /// Taking it rolls a real core from the pool immediately, and that core is what
+        /// gets equipped; the envelope itself never enters the build. Which is what makes
+        /// it safe: the roll lands at an account boundary, before the next account is
+        /// generated, so the generator verifies against the resolved loadout like any
+        /// other. See Docs/무작위_효과_검증.md §4 — the most random-looking item in the
+        /// set is the one that needs no new engine surface at all.
+        /// </summary>
+        public bool ResolvesToRandomItem;
     }
 
     /// <summary>The jam MVP item set (deterministic, solver-verifiable).</summary>
@@ -102,10 +114,31 @@ namespace AccountDown.Core
             WinHigh = 5, InterestRateMul = 1.6,                 // big overshoot band / big interest up
         };
 
+        /// <summary>
+        /// Aitem 15. Gambles a pick against the pool instead of choosing from it.
+        /// Deliberately outside <see cref="All"/>: it is what a mystery resolves *from*,
+        /// so leaving it out is what stops an envelope from ever resolving into another
+        /// envelope, and stops a save from ever naming one.
+        /// </summary>
+        public static readonly ItemDefinition MysteryEnvelope = new ItemDefinition
+        {
+            Id = "mystery_envelope",
+            ResolvesToRandomItem = true,
+        };
+
+        /// <summary>The real cores — everything that can be owned, saved, or rolled into.</summary>
         public static readonly ItemDefinition[] All =
         {
             LaundryMachine, Overdraft, CreditLine, LateFee, StandingOrder,
             RoundingError, GracePeriod, DirectDebit, SilentPartner, FastHands, NervousTeller, CreativeAccounting
+        };
+
+        /// <summary>What an item node can put on the table: the cores, plus the gamble.</summary>
+        public static readonly ItemDefinition[] Offerable =
+        {
+            LaundryMachine, Overdraft, CreditLine, LateFee, StandingOrder,
+            RoundingError, GracePeriod, DirectDebit, SilentPartner, FastHands, NervousTeller, CreativeAccounting,
+            MysteryEnvelope
         };
 
         /// <summary>

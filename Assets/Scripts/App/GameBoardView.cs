@@ -879,8 +879,18 @@ namespace AccountDown.App
             if (_currentOffer == null || index < 0 || index >= _currentOffer.Count) return;
 
             if (sfx != null) sfx.UiClick();
-            _run.AddItem(_currentOffer[index]);
+
+            ItemDefinition picked = _currentOffer[index];
+            int before = _run.Items.Count;
+            _run.AddItem(picked);
             _currentOffer = null;
+
+            // A gamble needs a moment where it pays off. The envelope resolves silently
+            // inside AddItem, so without this the player picks "mystery" and is returned
+            // to the board with no idea what they won.
+            if (picked.ResolvesToRandomItem && _run.Items.Count > before)
+                SetStatus(Loc.T("ui.item.mystery_result", _run.Items[_run.Items.Count - 1].Name),
+                          Color.white, fade: true);
 
             // The stamp pick rides on the same intermission rather than adding another
             // stop: a run is fifteen accounts long and every extra screen between them is
@@ -967,7 +977,12 @@ namespace AccountDown.App
 
         private static string DescribeItem(ItemDefinition it)
         {
-            string effect = EffectSummary(it);
+            // The gamble has no numbers to summarise — EffectSummary reads the modifier
+            // fields, and its whole point is that it has none until it is opened. Its
+            // rule is written out instead, or the card would come up blank.
+            string effect = it.ResolvesToRandomItem
+                ? Loc.T("item." + it.Id + ".effect")
+                : EffectSummary(it);
             return string.IsNullOrEmpty(it.Flavor) ? effect : effect + "\n\n" + it.Flavor;
         }
 

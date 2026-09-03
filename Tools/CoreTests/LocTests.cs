@@ -337,7 +337,14 @@ namespace AccountDown.Core.Tests
                 string id = key.Substring("item.".Length);
                 int dot = id.LastIndexOf('.');
                 if (dot > 0) id = id.Substring(0, dot);
-                if (ItemLibrary.ById(id) == null) orphans.Add(key);
+
+                // Offerable, not All: the mystery envelope is deliberately outside the
+                // core pool (it is what a roll draws *from*) but it still appears on the
+                // table, so it still needs copy. Anything the player can be shown counts.
+                bool known = false;
+                foreach (ItemDefinition it in ItemLibrary.Offerable)
+                    if (it.Id == id) { known = true; break; }
+                if (!known) orphans.Add(key);
             }
 
             Assert.True(orphans.Count == 0, "copy for unknown cores: " + string.Join(", ", orphans));
