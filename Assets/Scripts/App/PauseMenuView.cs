@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -44,6 +45,27 @@ namespace AccountDown.App
             slider.maxValue = 1f;
             slider.SetValueWithoutNotify(value);
             slider.onValueChanged.AddListener(onChanged);
+        }
+
+        /// <summary>
+        /// Escape opens and closes the pause panel.
+        ///
+        /// There was no keyboard route in at all — the panel could only be reached by
+        /// clicking its button, which is not what anyone expects of a PC game and counts
+        /// against Steam Deck too. Reading the device directly rather than through the
+        /// .inputactions asset because nothing else in the project binds that asset yet;
+        /// this is one key, not the start of an input rebinding layer.
+        ///
+        /// Keyboard.current is null on a touch-only device, so the guard is load-bearing
+        /// for the browser build.
+        /// </summary>
+        private void Update()
+        {
+            Keyboard kb = Keyboard.current;
+            if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
+
+            if (panel != null && panel.activeSelf) Close();
+            else Open();
         }
 
         private void Open()

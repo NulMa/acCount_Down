@@ -195,6 +195,12 @@ namespace AccountDown.App
         /// </summary>
         private int _armedCard = -1;
 
+        /// <summary>Turns this account was dealt, so telemetry can report the slack left.</summary>
+        private int _accountStartTurns;
+
+        /// <summary>Account number for the log — 0 outside a generated run.</summary>
+        private int AccountNumberForLog() => (useGeneratedRun && _run != null) ? _run.AccountNumber : 0;
+
         private void Awake()
         {
             if (interestPopText != null)
@@ -303,6 +309,7 @@ namespace AccountDown.App
 
         private void BeginRun()
         {
+            RunTelemetry.BeginRun();
             if (useGeneratedRun)
             {
                 RunManager resumed = TryResumeRun();
@@ -392,6 +399,7 @@ namespace AccountDown.App
             _session = new GameSession(config, null, mods, stamps);
             _selectedStamp = null;   // a new account starts with nothing picked up
             _armedCard = -1;
+            _accountStartTurns = _session.TurnsLeft;
             Subscribe();
 
             if (itemOfferPanel != null) itemOfferPanel.SetActive(false);
@@ -459,6 +467,7 @@ namespace AccountDown.App
                     break;
                 case ButtonAction.NewRun:
                     if (_run != null) _run.RestartRun(Random.Range(1, int.MaxValue));
+                    RunTelemetry.BeginRun();
                     LoadCurrentAccount();
                     // RestartRun empties the build, so a fresh run needs the same opening
                     // core pick BeginRun gives one. Without it the retry ran coreless all
@@ -660,6 +669,7 @@ namespace AccountDown.App
 
         private void OnWon()
         {
+            if (!_tutorial) RunTelemetry.AccountEnded(AccountNumberForLog(), _session, _accountStartTurns);
             if (sfx != null) sfx.Win();
             if (balanceText != null)
             {
@@ -690,6 +700,7 @@ namespace AccountDown.App
                     SetStatus(Loc.T("ui.status.run_clear"), winColor);
                     SetButton(ButtonAction.NewRun);
                     RunSaveStore.Clear();   // a finished run is not something to resume into
+                    RunTelemetry.EndRun(true);
                 }
                 else if (_run.AtAuditEnd)   // last account of an audit (not the last audit)
                 {
@@ -719,6 +730,12 @@ namespace AccountDown.App
 
         private void OnLost()
         {
+            if (!_tutorial)
+            {
+                RunTelemetry.AccountEnded(AccountNumberForLog(), _session, _accountStartTurns);
+                RunTelemetry.EndRun(false);
+            }
+
             // Losing ends the run — there is no resuming a dead one, and leaving the
             // save behind would offer Continue on a run the player already lost.
             if (!_tutorial && useGeneratedRun && _run != null)
