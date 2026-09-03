@@ -26,6 +26,9 @@ namespace AccountDown.App
         [Tooltip("Shown while this stamp is the one about to be pressed.")]
         [SerializeField] private GameObject selectedMarker;
 
+        [Tooltip("Label inside this slot's tooltip tray. Filled with the bound stamp's rule.")]
+        [SerializeField] private TMP_Text descriptionLabel;
+
         [SerializeField] private Color readyColor = new Color(0.91f, 0.86f, 0.78f);
         [SerializeField] private Color spentColor = new Color(0.45f, 0.42f, 0.38f);
 
@@ -63,6 +66,13 @@ namespace AccountDown.App
                 nameLabel.text = stamp.Name;
                 nameLabel.color = usable ? readyColor : spentColor;
             }
+
+            // The tray is per-slot rather than shared, because which stamp sits in which
+            // slot is a run-time fact — one tray between three slots could only ever show
+            // whichever bound last. Written here, not on hover, so it is already correct
+            // whenever HoverTooltip decides to reveal it.
+            if (descriptionLabel != null)
+                descriptionLabel.text = stamp.Name + "\n<size=65%>" + stamp.Desc + "</size>";
 
             if (button != null) button.interactable = usable;
             if (_group != null) _group.alpha = usable ? 1f : 0.45f;
