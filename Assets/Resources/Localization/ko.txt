@@ -127,6 +127,20 @@ event.safe_deposit_fee.a.detail	다음 계좌 잔액 -5, 대신 착지 여유가
 event.safe_deposit_fee.b.label	건너뛴다
 event.safe_deposit_fee.b.detail	공짜다. 대신 주인 눈이 매서워진다.
 
+event.collateral_pledge.name	담보 설정
+event.collateral_pledge.flavor	테이블에 뭔가 올리든지, 두 손을 비운 채로 있든지.
+event.collateral_pledge.a.label	코어를 담보로 건다
+event.collateral_pledge.a.detail	코어 하나를 잃는다. 대신 다음 계좌 -20%.
+event.collateral_pledge.b.label	빈손으로 간다
+event.collateral_pledge.b.detail	아무것도 내놓지 않는다.
+
+event.guarantor.name	보증
+event.guarantor.flavor	동료 개구리가 연대보증인을 찾는다. 이 바닥은 다들 '동료 개구리'다.
+event.guarantor.a.label	보증을 서준다
+event.guarantor.a.detail	코어 하나 획득. 대신 남은 런 내내 이자 x1.1이 눌러붙는다.
+event.guarantor.b.label	정중히 거절한다
+event.guarantor.b.detail	아무 일도 없었던 걸로.
+
 # ============================================================
 # 보드 UI
 # ============================================================

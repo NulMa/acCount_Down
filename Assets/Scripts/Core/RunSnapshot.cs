@@ -44,6 +44,16 @@ namespace AccountDown.Core
         /// </summary>
         public string[] StampIds = Array.Empty<string>();
 
+        /// <summary>Events already shown, so a resumed run keeps drawing without repeats.</summary>
+        public string[] SeenEventIds = Array.Empty<string>();
+
+        /// <summary>
+        /// Run-long interest weight from an event (Guarantor). Part of the loadout the
+        /// generator sees, so losing it on resume would rebuild every remaining account
+        /// differently — and easier than the run the player agreed to.
+        /// </summary>
+        public double PersistentInterestMul = 1.0;
+
         // ---- One-shot event effects queued for a specific upcoming account ----
         // -1 means nothing is queued.
         public int PendingForIndex = -1;
@@ -70,6 +80,9 @@ namespace AccountDown.Core
             if (AuditsPerRun < 1 || AccountsPerAudit < 1) return false;
             if (AccountIndex < 0 || AccountIndex > AuditsPerRun * AccountsPerAudit) return false;
             if (PendingInterestRateMul <= 0.0) return false;
+            // A zero-filled blob would otherwise restore a run whose interest is
+            // permanently multiplied by nothing.
+            if (PersistentInterestMul <= 0.0) return false;
             return true;
         }
     }

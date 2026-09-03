@@ -20,6 +20,22 @@ namespace AccountDown.Core
         public ItemModifiers NextAccountMods;
         /// <summary>Grant a random unowned core to the build (persistent).</summary>
         public bool GrantRandomItem;
+
+        /// <summary>
+        /// Take one of the build's cores away. No-op on an empty build, which is why a
+        /// choice offering this has to be presentable as "nothing to pledge" too.
+        /// </summary>
+        public bool LoseRandomItem;
+
+        /// <summary>
+        /// A multiplier folded into the interest rate for the whole rest of the run, not
+        /// just the next account. 1.0 leaves it alone.
+        ///
+        /// Multiplicative, unlike core interest which stacks additively — cores are
+        /// collected several a run and compounding them would run away, whereas this is
+        /// a single deliberate weight the player accepted once.
+        /// </summary>
+        public double PersistentInterestMul = 1.0;
     }
 
     /// <summary>A between-account event node: flavor + two mutually-exclusive choices.</summary>
@@ -120,10 +136,25 @@ namespace AccountDown.Core
             },
         };
 
+        public static readonly EventDefinition CollateralPledge = new EventDefinition
+        {
+            Id = "collateral_pledge",
+            A = new EventChoice { Key = "event.collateral_pledge.a", BalanceMul = 0.8, LoseRandomItem = true },
+            B = new EventChoice { Key = "event.collateral_pledge.b" },
+        };
+
+        public static readonly EventDefinition Guarantor = new EventDefinition
+        {
+            Id = "guarantor",
+            A = new EventChoice { Key = "event.guarantor.a", GrantRandomItem = true, PersistentInterestMul = 1.1 },
+            B = new EventChoice { Key = "event.guarantor.b" },
+        };
+
         public static readonly EventDefinition[] All =
         {
             HostileDeposit, OverdueNotice, CreditInquiry, AssetSeizure,
             WireTransfer, DividendPayout, SafeDepositFee,
+            CollateralPledge, Guarantor,
         };
 
         /// <summary>The event with this <see cref="EventDefinition.Id"/>, or null.</summary>

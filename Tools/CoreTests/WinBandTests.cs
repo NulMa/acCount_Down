@@ -152,9 +152,115 @@ namespace AccountDown.Core.Tests
         }
 
         [Fact]
-        public void TheEventPoolGrewToSeven()
+        public void TheEventPoolGrewToNine()
         {
-            Assert.Equal(7, EventLibrary.All.Length);
+            Assert.Equal(9, EventLibrary.All.Length);
+        }
+
+        [Fact]
+        public void PledgingACoreCostsExactlyOne()
+        {
+            var run = new RunManager(11, 3, 5);
+            run.AddItem(ItemLibrary.Overdraft);
+            run.AddItem(ItemLibrary.GracePeriod);
+
+            run.ApplyEventChoice(EventLibrary.CollateralPledge.A);
+            Assert.Single(run.Items);
+        }
+
+        [Fact]
+        public void PledgingWithAnEmptyBuildIsHarmless()
+        {
+            // The choice stays available on an empty build — "I have nothing to put on
+            // the table" is a legitimate way to take it — so it must not throw or go
+            // negative.
+            var run = new RunManager(12, 3, 5);
+            run.ApplyEventChoice(EventLibrary.CollateralPledge.A);
+            Assert.Empty(run.Items);
+        }
+
+        [Fact]
+        public void PersistentInterestWeighsDownTheRestOfTheRun()
+        {
+            // Isolated from Guarantor's core grant, which moves the interest too — that
+            // core is the payment, and testing them together would only measure the sum.
+            var run = new RunManager(13, 3, 5);
+            double before = run.Loadout.InterestRateMul;
+
+            run.ApplyEventChoice(new EventChoice { Key = "test", PersistentInterestMul = 1.1 });
+            double after = run.Loadout.InterestRateMul;
+            Assert.Equal(before * 1.1, after, 6);
+
+            // It stays for later accounts, unlike a one-shot NextAccountMods.
+            run.Advance();
+            run.Advance();
+            Assert.Equal(after, run.Loadout.InterestRateMul, 6);
+        }
+
+        [Fact]
+        public void GuarantorPaysACoreAndChargesInterestForIt()
+        {
+            var run = new RunManager(13, 3, 5);
+            run.ApplyEventChoice(EventLibrary.Guarantor.A);
+
+            Assert.Single(run.Items);
+
+            // The rate is the granted core's own effect times the run-long weight.
+            double coreOnly = ItemModifiers.From(run.Items).InterestRateMul;
+            Assert.Equal(coreOnly * 1.1, run.Loadout.InterestRateMul, 6);
+        }
+
+        [Fact]
+        public void PersistentInterestSurvivesASave()
+        {
+            var run = new RunManager(14, 3, 5);
+            run.ApplyEventChoice(EventLibrary.Guarantor.A);
+            run.Advance();
+
+            RunManager restored = RunManager.FromSnapshot(run.Capture());
+            Assert.Equal(run.Loadout.InterestRateMul, restored.Loadout.InterestRateMul, 6);
+
+            // The loadout feeds generation, so losing it would rebuild the rest of the
+            // run easier than the one the player agreed to.
+            Assert.Equal(run.CurrentAccount().InitialBalance, restored.CurrentAccount().InitialBalance);
+            Assert.Equal(run.CurrentAccount().DeckValues, restored.CurrentAccount().DeckValues);
+        }
+
+        [Fact]
+        public void AnEventIsNotOfferedTwiceInARun()
+        {
+            var run = new RunManager(4242, 3, 5);
+            var seen = new HashSet<string>();
+
+            for (int node = 0; node < EventLibrary.All.Length; node++)
+            {
+                EventDefinition e = run.OfferEvent();
+                Assert.True(seen.Add(e.Id), $"'{e.Id}' was offered twice");
+                run.MarkEventSeen(e);
+                for (int k = 0; k < 5; k++) run.Advance();
+            }
+        }
+
+        [Fact]
+        public void OfferEventStaysRepeatableUntilItIsTaken()
+        {
+            // Re-entering the node must show the same event, not consume a new one.
+            var run = new RunManager(99, 3, 5);
+            EventDefinition first = run.OfferEvent();
+            Assert.Same(first, run.OfferEvent());
+            Assert.Same(first, run.OfferEvent());
+        }
+
+        [Fact]
+        public void SeenEventsSurviveASave()
+        {
+            var run = new RunManager(31, 3, 5);
+            EventDefinition first = run.OfferEvent();
+            run.MarkEventSeen(first);
+
+            RunManager restored = RunManager.FromSnapshot(run.Capture());
+            for (int k = 0; k < 5; k++) restored.Advance();
+            Assert.NotEqual(first.Id, restored.OfferEvent().Id);
         }
     }
 }

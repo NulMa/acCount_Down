@@ -25,6 +25,19 @@ namespace AccountDown.Core
         private readonly List<ItemDefinition> _items = new List<ItemDefinition>();
         private readonly List<StampDefinition> _stamps = new List<StampDefinition>();
 
+        /// <summary>
+        /// Interest weight an event pressed onto the whole remaining run (Guarantor).
+        /// Multiplicative — see <see cref="EventChoice.PersistentInterestMul"/>.
+        /// </summary>
+        private double _persistentInterestMul = 1.0;
+
+        /// <summary>
+        /// Event ids already shown this run. The design calls for drawing the run's two
+        /// events without repeats, and the pool is small enough that a repeat is likely
+        /// and reads as the game running out of things to say.
+        /// </summary>
+        private readonly List<string> _seenEvents = new List<string>();
+
         // One-shot event effects queued for a specific upcoming account.
         private int _pendingForIndex = -1;
         private double _pendingBalanceMul = 1.0;
@@ -63,8 +76,19 @@ namespace AccountDown.Core
         /// <summary>The equipped items (the build).</summary>
         public IReadOnlyList<ItemDefinition> Items => _items;
 
-        /// <summary>Aggregated deterministic modifiers from the equipped items.</summary>
-        public ItemModifiers Loadout => ItemModifiers.From(_items);
+        /// <summary>
+        /// Aggregated deterministic modifiers from the equipped items, carrying any
+        /// run-long interest weight an event has attached.
+        /// </summary>
+        public ItemModifiers Loadout
+        {
+            get
+            {
+                ItemModifiers m = ItemModifiers.From(_items);
+                m.InterestRateMul *= _persistentInterestMul;
+                return m;
+            }
+        }
 
         public RunManager(int masterSeed, int auditsPerRun = 3, int accountsPerAudit = 5)
         {
@@ -101,6 +125,9 @@ namespace AccountDown.Core
             var stampIds = new string[_stamps.Count];
             for (int i = 0; i < _stamps.Count; i++) stampIds[i] = _stamps[i].Id;
             snap.StampIds = stampIds;
+
+            snap.SeenEventIds = _seenEvents.ToArray();
+            snap.PersistentInterestMul = _persistentInterestMul;
 
             if (_pendingMods != null)
             {
@@ -145,6 +172,12 @@ namespace AccountDown.Core
                     // cannot restore a run with more slots than the game allows.
                     if (stamp != null && run._stamps.Count < MaxStamps) run._stamps.Add(stamp);
                 }
+
+            if (snap.SeenEventIds != null)
+                foreach (string id in snap.SeenEventIds)
+                    if (EventLibrary.ById(id) != null) run._seenEvents.Add(id);
+
+            run._persistentInterestMul = snap.PersistentInterestMul;
 
             run._pendingForIndex = snap.PendingForIndex;
             run._pendingBalanceMul = snap.PendingBalanceMul;
@@ -318,11 +351,30 @@ namespace AccountDown.Core
             return pool.GetRange(0, n);
         }
 
-        /// <summary>A deterministic event for the current event node.</summary>
+        /// <summary>
+        /// A deterministic event for the current event node, never one this run has
+        /// already shown. Falls back to the full pool if every event has been seen, so a
+        /// long-form run still gets something rather than nothing.
+        /// </summary>
         public EventDefinition OfferEvent()
         {
+            var pool = new List<EventDefinition>();
+            foreach (EventDefinition e in EventLibrary.All)
+                if (!_seenEvents.Contains(e.Id)) pool.Add(e);
+            if (pool.Count == 0) pool.AddRange(EventLibrary.All);
+
             var rng = new Random(Combine(_masterSeed, 2000 + AccountIndex));
-            return EventLibrary.All[rng.Next(EventLibrary.All.Length)];
+            return pool[rng.Next(pool.Count)];
+        }
+
+        /// <summary>
+        /// Mark an event as shown so <see cref="OfferEvent"/> stops drawing it. Separate
+        /// from OfferEvent because that has to stay repeatable — re-entering a node must
+        /// show the same event, not consume a new one.
+        /// </summary>
+        public void MarkEventSeen(EventDefinition e)
+        {
+            if (e != null && !_seenEvents.Contains(e.Id)) _seenEvents.Add(e.Id);
         }
 
         /// <summary>
@@ -341,6 +393,18 @@ namespace AccountDown.Core
                 var offer = OfferItems(1);
                 if (offer.Count > 0) AddItem(offer[0]);
             }
+
+            // Pledging away a core. Deterministic pick off the same seed as everything
+            // else, and a no-op on an empty build — the choice is still offered there,
+            // because "I have nothing to put on the table" is a legitimate way to take it.
+            if (choice.LoseRandomItem && _items.Count > 0)
+            {
+                var rng = new Random(Combine(_masterSeed, 4000 + AccountIndex));
+                _items.RemoveAt(rng.Next(_items.Count));
+            }
+
+            if (choice.PersistentInterestMul > 0.0 && choice.PersistentInterestMul != 1.0)
+                _persistentInterestMul *= choice.PersistentInterestMul;
         }
 
         /// <summary>Advance to the next account. Call after the current account is won.</summary>
@@ -356,6 +420,8 @@ namespace AccountDown.Core
             AccountIndex = 0;
             _items.Clear();
             _stamps.Clear();
+            _seenEvents.Clear();
+            _persistentInterestMul = 1.0;
             _pendingForIndex = -1;
             _pendingBalanceMul = 1.0;
             _pendingBalanceDelta = 0;

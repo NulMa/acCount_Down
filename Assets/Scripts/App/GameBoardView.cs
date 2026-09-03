@@ -968,6 +968,9 @@ namespace AccountDown.App
             if (sfx != null) sfx.UiClick();
             EventChoice choice = index == 0 ? _currentEvent.A : _currentEvent.B;
             _run.ApplyEventChoice(choice);
+            // Retire it here rather than when it was shown: OfferEvent has to stay
+            // repeatable so re-entering the node shows the same event, not a new one.
+            _run.MarkEventSeen(_currentEvent);
             _currentEvent = null;
             if (eventPanel != null) eventPanel.SetActive(false);
 
