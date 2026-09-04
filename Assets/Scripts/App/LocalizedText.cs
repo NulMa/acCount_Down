@@ -45,8 +45,9 @@ namespace AccountDown.App
         /// <summary>Re-resolve every label in the loaded scenes (after a language change).</summary>
         public static void RefreshAll()
         {
-            foreach (LocalizedText t in FindObjectsByType<LocalizedText>(
-                         FindObjectsInactive.Include, FindObjectsSortMode.None))
+            // No sort mode: the overload that takes one is deprecated in 6000.5, and the
+            // order does not matter here — every label is refreshed either way.
+            foreach (LocalizedText t in FindObjectsByType<LocalizedText>(FindObjectsInactive.Include))
                 t.Refresh();
         }
     }
