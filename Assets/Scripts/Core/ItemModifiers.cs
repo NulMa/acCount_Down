@@ -39,6 +39,15 @@ namespace AccountDown.Core
         public int DeckExtraCards;
 
         /// <summary>
+        /// Opening turns that charge no interest.
+        ///
+        /// Only ever makes an account easier, so the generator absorbs it without a
+        /// fight — but it is still deterministic and still reaches the solver, so the
+        /// account is verified with the grace period rather than in spite of it.
+        /// </summary>
+        public int SkipInterestTurns;
+
+        /// <summary>
         /// The win band as it is actually applied: <c>[BandLow, BandHigh]</c>, always
         /// containing exact zero.
         ///
@@ -71,6 +80,7 @@ namespace AccountDown.Core
             InterestRateMul += item.InterestRateMul - 1.0;
             LastTurnAutoDeduct += item.LastTurnAutoDeduct;
             DeckExtraCards += item.DeckExtraCards;
+            SkipInterestTurns += item.SkipInterestTurns;
         }
 
         /// <summary>An independent copy of this set.</summary>
@@ -84,6 +94,7 @@ namespace AccountDown.Core
             LastTurnAutoDeduct = LastTurnAutoDeduct,
             DiscardDelta = DiscardDelta,
             DeckExtraCards = DeckExtraCards,
+            SkipInterestTurns = SkipInterestTurns,
         };
 
         public static ItemModifiers From(IEnumerable<ItemDefinition> items)
@@ -117,6 +128,7 @@ namespace AccountDown.Core
                 LastTurnAutoDeduct = LastTurnAutoDeduct + other.LastTurnAutoDeduct,
                 DiscardDelta = DiscardDelta + other.DiscardDelta,
                 DeckExtraCards = DeckExtraCards + other.DeckExtraCards,
+                SkipInterestTurns = SkipInterestTurns + other.SkipInterestTurns,
             };
         }
     }

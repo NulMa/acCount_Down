@@ -147,6 +147,13 @@ event.collateral_pledge.a.detail	코어 하나를 잃는다. 대신 다음 계�
 event.collateral_pledge.b.label	빈손으로 간다
 event.collateral_pledge.b.detail	아무것도 내놓지 않는다.
 
+event.revolving_credit.name	리볼빙
+event.revolving_credit.flavor	오늘 밤 깨끗이 털든가, 그냥 굴리든가.
+event.revolving_credit.a.label	이월한다
+event.revolving_credit.a.detail	이번 착지 오차를 다음 계좌 잔액에 그대로 얹는다. 딱 0으로 닫았다면 아무 일도 없다.
+event.revolving_credit.b.label	청산한다
+event.revolving_credit.b.detail	오차를 남기지 않는다. 대신 다음 계좌 첫 턴은 이자가 붙지 않는다.
+
 event.guarantor.name	보증
 event.guarantor.flavor	동료 개구리가 연대보증인을 찾는다. 이 바닥은 다들 '동료 개구리'다.
 event.guarantor.a.label	보증을 서준다

@@ -69,6 +69,9 @@ namespace AccountDown.Core
         /// risk the item was supposed to carry. See Docs/무작위_효과_검증.md §4.
         /// </summary>
         public int DeckExtraCards;
+
+        /// <summary>Opening turns that charge no interest. See <see cref="ItemModifiers.SkipInterestTurns"/>.</summary>
+        public int SkipInterestTurns;
     }
 
     /// <summary>The jam MVP item set (deterministic, solver-verifiable).</summary>

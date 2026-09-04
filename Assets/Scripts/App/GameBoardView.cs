@@ -415,7 +415,10 @@ namespace AccountDown.App
         private void BindSession(AccountConfig config)
         {
             Unsubscribe();
-            ItemModifiers mods = (useGeneratedRun && _run != null) ? _run.Loadout : null;
+            // CurrentMods, not Loadout: the account was generated against the build *plus*
+            // whatever one-shot event effect is queued for it, and playing under anything
+            // else means the solver verified an account the player is not being given.
+            ItemModifiers mods = (useGeneratedRun && _run != null) ? _run.CurrentMods : null;
             // Stamps come along per account and recharge with it; the tutorial runs
             // without any so a first-timer meets one system at a time.
             IReadOnlyList<StampDefinition> stamps =
@@ -713,6 +716,11 @@ namespace AccountDown.App
 
             if (useGeneratedRun && _run != null)
             {
+                // Where this account came to rest, before any boundary event is offered —
+                // Revolving Credit's "Roll It Over" carries exactly this number forward.
+                // Zero unless a core widened the win band, which is the intent.
+                _run.RecordLanding(_session.Balance);
+
                 if (_run.AccountNumber >= _run.AccountsPerRun)
                 {
                     // Run cleared: police arrive (siren) but the frog is relaxed (croak).

@@ -291,7 +291,11 @@ namespace AccountDown.Core
             if (after < _bandLow)
                 return new PlayPreview(PlayOutcome.Overshoot, after, 0);
 
-            int interest = (int)Math.Ceiling(after * _config.InterestRate * _mods.InterestRateMul);
+            // Waived turns show no interest, or the preview would promise a charge the
+            // play never makes — and the preview is the thing the player decides on.
+            int interest = InterestIsWaived
+                ? 0
+                : (int)Math.Ceiling(after * _config.InterestRate * _mods.InterestRateMul);
             if (interest < 0) interest = 0;
 
             PlayOutcome outcome = TurnsLeft - 1 <= 0 ? PlayOutcome.OutOfTurns : PlayOutcome.Continue;
@@ -430,8 +434,25 @@ namespace AccountDown.Core
             return x;
         }
 
+        /// <summary>
+        /// Whether this turn is inside an opening grace period (Revolving Credit's
+        /// "Settle Up"). Derived from the countdown rather than counted, so it needs no
+        /// state of its own — which keeps <see cref="Clone"/> and <see cref="StateHash"/>
+        /// correct for free, and the solver sees exactly what the player will.
+        /// </summary>
+        private bool InterestIsWaived
+        {
+            get
+            {
+                if (_mods.SkipInterestTurns <= 0) return false;
+                int total = Math.Max(1, _config.Turns + _mods.TurnsDelta);
+                return (total - TurnsLeft) < _mods.SkipInterestTurns;
+            }
+        }
+
         private void ApplyInterest()
         {
+            if (InterestIsWaived) return;
             int interest = (int)Math.Ceiling(Balance * _config.InterestRate * _mods.InterestRateMul);
             if (interest <= 0) return;
 

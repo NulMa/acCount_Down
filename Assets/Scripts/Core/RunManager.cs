@@ -250,15 +250,27 @@ namespace AccountDown.Core
         /// Build the current account — solvable under the equipped loadout, and
         /// under any one-shot event effect queued for this account.
         /// </summary>
+        /// <summary>
+        /// The rules the account being played right now actually runs under: the build,
+        /// plus any one-shot event effect queued for this account.
+        ///
+        /// **Use this, not <see cref="Loadout"/>, to build a <see cref="GameSession"/>.**
+        /// Loadout is the run's standing build and knows nothing about a pending event.
+        /// Generating against one set and playing under another is the fairness gate
+        /// certifying help the player never receives — an account verified with an
+        /// opening interest waiver and then played without one can simply be unwinnable.
+        /// </summary>
+        public ItemModifiers CurrentMods =>
+            _pendingForIndex == AccountIndex ? Loadout.Plus(_pendingMods) : Loadout;
+
         public AccountConfig CurrentAccount()
         {
             int seed = Combine(_masterSeed, AccountIndex);
-            ItemModifiers mods = Loadout;
+            ItemModifiers mods = CurrentMods;
             double balMul = 1.0;
             int balDelta = 0;
             if (_pendingForIndex == AccountIndex)
             {
-                mods = mods.Plus(_pendingMods);
                 balMul = _pendingBalanceMul;
                 balDelta = _pendingBalanceDelta;
             }
@@ -480,6 +492,10 @@ namespace AccountDown.Core
             _pendingBalanceMul = choice.BalanceMul;
             _pendingBalanceDelta = choice.BalanceDelta;
             _pendingMods = choice.NextAccountMods;
+            // Rolling the error forward is just a balance delta the generator already
+            // knows how to verify — the same road Hostile Deposit takes.
+            if (choice.CarryLandingError) _pendingBalanceDelta += LastLandingError;
+
             if (choice.GrantRandomItem) AddItem(GrantableItem());
 
             // Pledging away a core. Deterministic pick off the same seed as everything
@@ -514,6 +530,24 @@ namespace AccountDown.Core
             var rng = new Random(Combine(_masterSeed, 5000 + AccountIndex));
             return pool[rng.Next(pool.Count)];
         }
+
+        /// <summary>
+        /// What the last cleared account actually landed on. Zero on a default build:
+        /// the win band is exact-zero until a core widens it, so there is nothing to
+        /// carry. Only <see cref="EventChoice.CarryLandingError"/> reads it.
+        /// </summary>
+        public int LastLandingError { get; private set; }
+
+        /// <summary>
+        /// Tell the run where the account it just cleared came to rest. Called by the
+        /// board on a win, before the boundary event is offered.
+        ///
+        /// Deliberately not saved: the run is only ever written to disk once an account
+        /// loads, which is after the boundary has been resolved, so a resumed run has no
+        /// pending carry to honour. If that ordering ever changes this becomes a value
+        /// that has to survive, and the failure mode is quiet — a carry of zero.
+        /// </summary>
+        public void RecordLanding(int balance) => LastLandingError = balance;
 
         /// <summary>Advance to the next account. Call after the current account is won.</summary>
         public void Advance()

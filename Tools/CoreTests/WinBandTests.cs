@@ -152,9 +152,9 @@ namespace AccountDown.Core.Tests
         }
 
         [Fact]
-        public void TheEventPoolGrewToNine()
+        public void TheEventPoolGrewToTen()
         {
-            Assert.Equal(9, EventLibrary.All.Length);
+            Assert.Equal(10, EventLibrary.All.Length);
         }
 
         [Fact]

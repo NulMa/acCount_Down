@@ -36,6 +36,18 @@ namespace AccountDown.Core
         /// a single deliberate weight the player accepted once.
         /// </summary>
         public double PersistentInterestMul = 1.0;
+
+        /// <summary>
+        /// Carry the balance left on the table when the last account landed into the
+        /// starting balance of the next one — Revolving Credit's "Roll It Over".
+        ///
+        /// Rides on the existing pending-balance machinery, so the generator verifies the
+        /// adjusted account exactly as it already does for Hostile Deposit. Worth knowing
+        /// that it is a no-op on a build that has not widened the win band: landing is
+        /// exact-zero by default, so there is no error to roll. The choice is still
+        /// honest — it says it carries the error, and the error is zero.
+        /// </summary>
+        public bool CarryLandingError;
     }
 
     /// <summary>A between-account event node: flavor + two mutually-exclusive choices.</summary>
@@ -150,11 +162,30 @@ namespace AccountDown.Core
             B = new EventChoice { Key = "event.guarantor.b" },
         };
 
+        /// <summary>
+        /// The anchor event (기획 §2.1): settle the books tonight, or let them ride.
+        ///
+        /// "Roll It Over" is deliberately near-nothing on a build that has not widened
+        /// the win band — landing is exact-zero, so the error it carries is zero. That is
+        /// the design, not a gap: it becomes a real decision only once you are carrying a
+        /// core that lets you land loose, which is precisely when settling has a cost.
+        /// </summary>
+        public static readonly EventDefinition RevolvingCredit = new EventDefinition
+        {
+            Id = "revolving_credit",
+            A = new EventChoice { Key = "event.revolving_credit.a", CarryLandingError = true },
+            B = new EventChoice
+            {
+                Key = "event.revolving_credit.b",
+                NextAccountMods = new ItemModifiers { SkipInterestTurns = 1 },
+            },
+        };
+
         public static readonly EventDefinition[] All =
         {
             HostileDeposit, OverdueNotice, CreditInquiry, AssetSeizure,
             WireTransfer, DividendPayout, SafeDepositFee,
-            CollateralPledge, Guarantor,
+            CollateralPledge, Guarantor, RevolvingCredit,
         };
 
         /// <summary>The event with this <see cref="EventDefinition.Id"/>, or null.</summary>
