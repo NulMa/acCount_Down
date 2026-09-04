@@ -489,7 +489,11 @@ namespace AccountDown.App
             switch (_buttonAction)
             {
                 case ButtonAction.NextAccount:
-                    _run.Advance();
+                    // Guarded like the case below it. Every path that sets this action
+                    // today runs inside a `_run != null` branch, so this is unreachable —
+                    // but the next one guards, and code that disagrees with itself about
+                    // its own invariant is where the eventual crash comes from.
+                    if (_run != null) _run.Advance();
                     LoadCurrentAccount();
                     break;
                 case ButtonAction.NewRun:
