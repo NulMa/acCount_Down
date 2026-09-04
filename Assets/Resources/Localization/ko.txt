@@ -48,6 +48,10 @@ item.nervous_teller.flavor	1달러쯤은 이쪽저쪽 봐준다, 네가 빠르�
 item.creative_accounting.name	창의적 회계
 item.creative_accounting.flavor	장부를 제대로 어질러 놔라. 장부에 열이 오른다.
 
+item.fx_booth.name	환전소
+item.fx_booth.flavor	환율이라는 건, 법적으로는 문제없고 도의적으로는 동전 던지기다.
+item.fx_booth.effect	계좌마다 장부 밖의 숫자 한 장이 덱에 섞인다. 딱 맞는 값일 수도, 걸리적거리기만 할 수도.
+
 item.back_alley_dice.name	불법 도박장 주사위
 item.back_alley_dice.flavor	윗선이 이 테이블을 굴린다. 물주는 — 당연히 — 언제나 이긴다.
 item.back_alley_dice.effect	계좌마다 한 번 굴린다. 이자가 절반이거나, 1.5배다.

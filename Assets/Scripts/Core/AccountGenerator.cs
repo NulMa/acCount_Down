@@ -128,6 +128,7 @@ namespace AccountDown.Core
                     deck.Add(p.MinCard + rng.Next(cardSpan));
 
                 EnsureStampTargets(deck, stamps, p.MinCard, p.MaxCard, rng);
+                AddForeignCards(deck, mods, p.MaxCard, rng);
 
                 var cfg = new AccountConfig(balance, p.InterestRate, p.Turns, p.HandSize, deck, false);
                 lastCfg = cfg;
@@ -141,6 +142,29 @@ namespace AccountDown.Core
             }
 
             return easyFallback ?? lastCfg;
+        }
+
+        /// <summary>
+        /// Mix in the cards a core like the FX Booth buys from outside the ledger.
+        ///
+        /// The range is deliberately wider than a normal card's: 1 up to twice the tier's
+        /// ceiling. A card drawn from the same range as every other card would just be an
+        /// eighth card, which is a quieter version of a hand-size core. The point is the
+        /// spread — sometimes the exact figure that closes the account, sometimes a 1, and
+        /// sometimes something so large it only threatens to overshoot.
+        ///
+        /// Called from inside the attempt loop, before the solver check, for the same
+        /// reason <see cref="EnsureStampTargets"/> is: the account has to be verified
+        /// against the deck the player will actually hold. Adding the card afterwards
+        /// would leave the fairness gate verifying a deck that never ships.
+        /// </summary>
+        private static void AddForeignCards(List<int> deck, ItemModifiers mods, int maxCard, Random rng)
+        {
+            if (mods == null || mods.DeckExtraCards <= 0) return;
+
+            int ceiling = Math.Max(2, maxCard * 2);
+            for (int i = 0; i < mods.DeckExtraCards; i++)
+                deck.Add(1 + rng.Next(ceiling));
         }
 
         /// <summary>

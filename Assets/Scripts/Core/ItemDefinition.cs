@@ -58,6 +58,17 @@ namespace AccountDown.Core
 
         /// <summary>True if this core re-rolls its interest weight for every account.</summary>
         public bool IsCoinFlip => CoinFlipBadMul > 0.0;
+
+        /// <summary>
+        /// Cards this core mixes into the deck, with values rolled per account.
+        ///
+        /// Class A: the roll happens inside the generator's retry loop, so the account is
+        /// verified against the deck including it. The first design added the card to the
+        /// *hand* instead, which measured out at zero free slots — and was strictly a gift
+        /// anyway. In the deck it can also be dead weight clogging the draws, which is the
+        /// risk the item was supposed to carry. See Docs/무작위_효과_검증.md §4.
+        /// </summary>
+        public int DeckExtraCards;
     }
 
     /// <summary>The jam MVP item set (deterministic, solver-verifiable).</summary>
@@ -138,6 +149,16 @@ namespace AccountDown.Core
         };
 
         /// <summary>
+        /// Item 13. One foreign number slipped into the ledger each account — maybe the
+        /// figure you needed, maybe a card that just sits in the pile getting in the way.
+        /// </summary>
+        public static readonly ItemDefinition FxBooth = new ItemDefinition
+        {
+            Id = "fx_booth",
+            DeckExtraCards = 1,
+        };
+
+        /// <summary>
         /// Item 14. The one core whose weight is not the same twice: every account it
         /// re-rolls, and the account is generated knowing which way it fell.
         ///
@@ -171,7 +192,7 @@ namespace AccountDown.Core
         {
             LaundryMachine, Overdraft, CreditLine, LateFee, StandingOrder,
             RoundingError, GracePeriod, DirectDebit, SilentPartner, FastHands, NervousTeller,
-            CreativeAccounting, BackAlleyDice
+            CreativeAccounting, FxBooth, BackAlleyDice
         };
 
         /// <summary>What an item node can put on the table: the cores, plus the gamble.</summary>
@@ -179,7 +200,7 @@ namespace AccountDown.Core
         {
             LaundryMachine, Overdraft, CreditLine, LateFee, StandingOrder,
             RoundingError, GracePeriod, DirectDebit, SilentPartner, FastHands, NervousTeller,
-            CreativeAccounting, BackAlleyDice, MysteryEnvelope
+            CreativeAccounting, FxBooth, BackAlleyDice, MysteryEnvelope
         };
 
         /// <summary>

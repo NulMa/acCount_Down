@@ -28,6 +28,17 @@ namespace AccountDown.Core
         public int DiscardDelta;
 
         /// <summary>
+        /// Extra cards mixed into the deck, with values rolled rather than authored.
+        ///
+        /// Consumed by <see cref="AccountGenerator"/> only, and consumed *before* the
+        /// solver check — by the time a <see cref="GameSession"/> exists these are already
+        /// part of <c>AccountConfig.DeckValues</c>, so nothing downstream should add them
+        /// again. That ordering is the whole safety argument: the account is verified
+        /// against the deck the player actually gets, rolled card and all.
+        /// </summary>
+        public int DeckExtraCards;
+
+        /// <summary>
         /// The win band as it is actually applied: <c>[BandLow, BandHigh]</c>, always
         /// containing exact zero.
         ///
@@ -59,6 +70,7 @@ namespace AccountDown.Core
             // into a runaway the moment you take two interest cores.
             InterestRateMul += item.InterestRateMul - 1.0;
             LastTurnAutoDeduct += item.LastTurnAutoDeduct;
+            DeckExtraCards += item.DeckExtraCards;
         }
 
         /// <summary>An independent copy of this set.</summary>
@@ -71,6 +83,7 @@ namespace AccountDown.Core
             InterestRateMul = InterestRateMul,
             LastTurnAutoDeduct = LastTurnAutoDeduct,
             DiscardDelta = DiscardDelta,
+            DeckExtraCards = DeckExtraCards,
         };
 
         public static ItemModifiers From(IEnumerable<ItemDefinition> items)
@@ -103,6 +116,7 @@ namespace AccountDown.Core
                 InterestRateMul = InterestRateMul + other.InterestRateMul - 1.0,  // additive (subtract one base ×1)
                 LastTurnAutoDeduct = LastTurnAutoDeduct + other.LastTurnAutoDeduct,
                 DiscardDelta = DiscardDelta + other.DiscardDelta,
+                DeckExtraCards = DeckExtraCards + other.DeckExtraCards,
             };
         }
     }
